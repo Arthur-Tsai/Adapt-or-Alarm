@@ -5,6 +5,10 @@
 
 ## 已定案
 
+### 2026-11-28｜成員 C 在 meow 上的環境與資料遺失，改在 RTX 3090 / 4090 上重建
+- 影響：meow 上的環境、Clean 錄製（place_dual_shoes、stamp_seal 各 50 個）與分析結果遺失，需要重建與重錄；`wam-research/notes.md` 與 `results.tsv` 中的階段 0 數字保留作參考。負責範圍與實驗規模維持原 proposal。
+- 同意：成員 C
+
 ### 2026-11-27｜建立共用 GitHub repo，用 CLAUDE.md、Issues 與進度檔協作
 - 理由：三位成員各自使用 Claude，記憶不共享，需要單一的共同資訊來源。
 - 同意：成員 C（待 A、B 確認）
@@ -43,6 +47,7 @@
 - 詳見 `wam-research/notes.md` 的階段 0 紀錄。
 
 ## 待決定
+- **G0、G2 的判定日期**（提議者：成員 C，11/28）：meow 資料遺失後需要重建環境與重錄，G0 仍以 12/1 為目標；G2 需要 A 的擾動程式與 Mixed 錄製，可能延到 12/2–12/3。若延後，12/8 凍結日是否不變需全組決定。
 - **Residual 的意涵（助教提問）**：foresight 預測可能主要由畫面決定而非動作（LiLa-WAM 論文中換掉動作後相似度仍約 0.85）。提議加做「代入實際動作 vs. 隨機動作」的 residual 比較，量化動作資訊的貢獻。提議者：成員 C。
 - **停滯型失敗**：初步看 3 個 stamp_seal episode，失敗後機器人停住時，預測和「複製目前畫面」一樣好，residual 可能不升高。G0 會檢驗；若成立，需討論是否改用其他分數或接受此限制。
 - **第四個任務**：place_a2b_left 或 move_stapler_pad，先錄 20 個 episode 確認 Clean 成功率在 50–80%。

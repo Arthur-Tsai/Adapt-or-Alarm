@@ -44,7 +44,7 @@ World action model（WAM）會預測動作執行後的未來觀測；預測與�
 |---|---|---|
 | A | RTX 5090 / 4090 / 3090（需搶用） | 擾動程式（含 Onset）、原則 C 的跨 episode 實作、LeWorldModel；有空檔時分擔 closed-loop |
 | B | RTX 3090（保證）、A6000（不保證） | 所有正式錄製、T³VF-style 與 ActProbe baseline、closed-loop 主實驗 |
-| C | meow 工作站 3090 / 4090（每日 24 GPU-hr） | offline replay 流程、episode 層級校準、原則 A1、A2、B、D、統計分析 |
+| C | RTX 3090 / 4090 | offline replay 流程、episode 層級校準、原則 A1、A2、B、D、統計分析 |
 
 成員姓名與代號的對應寫在 `progress/README.md`。開始工作前先確認「我是哪一位成員」；不確定就問使用者。
 
@@ -55,13 +55,16 @@ World action model（WAM）會預測動作執行後的未來觀測；預測與�
 4. **決策寫進 `docs/decisions.md`**：任何改變定義、指標、情境、時程或分工的決定，都要附日期、理由與誰同意。只有一個人提議、還沒定案的，寫在「待決定」區。
 5. **收工前交接**：執行 `/handoff`（更新自己的進度檔、commit、push）。
 6. **分支**：在自己的分支開發（例如 `a/perturbation`、`c/replay`），用 PR 合併進 `main`；不要直接 force push `main`。
-7. **不要 commit**：checkpoint、錄製的 episode 資料、log、任何 token 或密碼、伺服器帳號與 IP（HF token、SSH key）。大檔放各機器的本機空間（工作站為 `/tmp2/$USER/`）。
+7. **不要 commit**：checkpoint、錄製的 episode 資料、log、任何 token 或密碼、伺服器帳號與 IP（HF token、SSH key）。大檔放各機器的本機空間。
 8. **結果要可追溯**：每個實驗寫一行到 `wam-research/results.tsv`（失敗、逾時也要記），附 seed 數、episode 數、機器與 GPU 型號。只跑 1 個 seed 的結果標「初步」。
 
-## 工作站規則（在 meow 上工作時必讀）
-詳見 `wam-research/CLAUDE.md`，重點：不准 sudo；不准 kill 不是自己啟動的 process；不准動別人的檔案；
-GPU 程式一律透過 `wam-research/scripts/run_gpu.sh`；單一 process VRAM ≤ 10 GB；家目錄只有 500M，大檔放 `/tmp2/$USER/`；
-渲染會讓配額以約 4.3 倍消耗，所以錄製與 closed-loop 放在成員 B 的機器。
+## 共用機器規則
+- 機器的位址、帳號與 SSH 設定不寫進 repo，各人自己保存。
+- 共用 GPU 時**同時段只用 1 張**：開跑前用 `nvidia-smi` 挑空的卡並設 `CUDA_VISIBLE_DEVICES`；程式結束要釋放 GPU。
+- 不准 sudo、不准 kill 別人的 process、不准動別人的檔案。
+- 長時間工作在 `tmux` 裡跑；錄製與分析要逐 episode 存檔、可續跑。
+- cuRobo 要依顯卡架構編譯：3090 = sm_86、4090 = sm_89、5090 = sm_120。
+- `wam-research/CLAUDE.md` 與 `wam-research/scripts/run_gpu.sh` 是先前在系上 meow 工作站時寫的（配額、`/tmp2`、`systemd-run`），現在不適用；其中「逐 episode 續跑、每個實驗記入 results.tsv」的規則仍然有效。
 
 ## 檔案地圖
 | 路徑 | 內容 |

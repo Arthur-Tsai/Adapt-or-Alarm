@@ -1,19 +1,19 @@
 # 成員 C 進度
 
 **負責**：offline replay 流程、episode 層級校準、原則 A1、A2、B、D、統計分析；停損判定。
-**機器**：meow 工作站 3090 / 4090（每日 24 GPU-hr，同時段 1–2 張）。
+**機器**：RTX 3090 / 4090。
 
-## 目前狀態（2026-11-27 建立 repo 時）
-- 階段 0 完成：環境在 meow 上重現成功（place_dual_shoes 60%、open_microwave 70%、stamp_seal 82% 初步），量到渲染的配額倍數約 4.3。
-- meow 上已錄 Clean：place_dual_shoes 50 個（35 成功）、stamp_seal 50 個（37 成功），只用於 G0 初判。
-- G0 分析程式：`wam-research/analysis/g0.py`（CPU 執行）。
-- 口頭 proposal 完成：`Group9_Adapt-or-Alarm_Proposal.pptx`。
-- 細節見 `wam-research/notes.md`、`wam-research/results.tsv`。
-
-## 下一步
-- 用 meow 上的 Clean 資料跑 G0 初判。
-- 建立 offline replay 流程（No-TTT、Naive-TTT），等 Mixed 資料錄好後判定 G2（12/1）。
-- 更新 `wam-research/program.md` 為 ABCD 版本（人類負責）。
+## 下一步（依優先順序）
+1. 重建環境：Miniconda → RoboTwin（`RoboTwin_lila` worktree，commit 264b426）→ LiLa-WAM 與權重 → 依顯卡架構編譯 cuRobo（3090 = sm_86、4090 = sm_89）。
+2. 冒煙測試與重現：beat_block_hammer 5 個 episode；place_dual_shoes、open_microwave、stamp_seal 各 20 個，成功率與論文差 ±10 點內。
+3. 錄 Clean → 跑 `wam-research/analysis/g0.py` → **12/1 判定 G0**。
+4. 建 offline replay（No-TTT、Naive-TTT），先用 Clean 資料測通；Mixed 資料到位後判定 G2。
 
 ## 紀錄
-（新的寫在最上面）
+### 2026-11-28｜meow 環境與資料遺失，改在 RTX 3090 / 4090 上重建
+- meow 上的環境、Clean 錄製（place_dual_shoes、stamp_seal 各 50 個）、G0 初判資料全部遺失。階段 0 的量測數字仍保留在 `wam-research/notes.md`、`results.tsv`。
+- 需要重建環境並重錄 Clean，G0 仍以 12/1 為目標。
+
+### 2026-11-27｜建立共用 repo 時的狀態
+- 階段 0 完成（meow）：環境重現成功（place_dual_shoes 60%、open_microwave 70%、stamp_seal 82% 初步），量到渲染配額倍數約 4.3。
+- 口頭 proposal 完成：`proposal files/Group9_Adapt-or-Alarm_Proposal.pptx`。
