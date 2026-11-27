@@ -69,14 +69,11 @@ GPU 程式一律透過 `wam-research/scripts/run_gpu.sh`；單一 process VRAM �
 | `docs/proposal.md` | proposal 全文（由 `ABCD_Comparison_Proposal.docx` 轉換；**以 docx 為正式版本**） |
 | `docs/decisions.md` | 決策紀錄與待決定事項 |
 | `docs/glossary.md` | 名詞與符號 |
-| `docs/qa_notes.md` | 口頭報告後老師與助教的提問，以及我們的回覆 |
 | `progress/` | 每位成員的進度筆記 |
 | `paper_notes/` | 各篇相關論文的中文筆記（索引在 `00_README.md`） |
 | `wam-research/` | 實驗程式（工作站用）。注意：`program.md` 是 ABCD 改版**之前**寫的，與 proposal 衝突時以 `docs/proposal.md` 與 `docs/decisions.md` 為準 |
-| `principle_figures/` | A–D 示意圖與產生程式 |
-| `ABCD_Comparison_Proposal.docx`、`Group9_Adapt-or-Alarm_Proposal.pptx`、`Adapt-or-Alarm_口頭報告逐字稿與備答_final.docx` | 目前的正式 proposal、簡報、逐字稿 |
+| `ABCD_Comparison_Proposal.docx`、`Group9_Adapt-or-Alarm_Proposal.pptx` | 目前的正式 proposal 與簡報（A–D 示意圖在 `docs/figures/principle_*.png`） |
 | `scripts/docx2md.py` | 修改 proposal docx 後重新產生 `docs/proposal.md`：`python scripts/docx2md.py ABCD_Comparison_Proposal.docx docs/proposal.md docs/figures` |
-| `research_assessment.md`、`research_topics.md`、`口頭報告大綱_*.md` | 早期的選題評估與報告大綱（歷史紀錄） |
 
 ## 寫作與回答慣例
 - 用繁體中文回答，專有名詞保留英文（TTT、false alarm、baseline、AUROC 等）。

@@ -7,7 +7,7 @@
 - 階段 0 完成：環境在 meow 上重現成功（place_dual_shoes 60%、open_microwave 70%、stamp_seal 82% 初步），量到渲染的配額倍數約 4.3。
 - meow 上已錄 Clean：place_dual_shoes 50 個（35 成功）、stamp_seal 50 個（37 成功），只用於 G0 初判。
 - G0 分析程式：`wam-research/analysis/g0.py`（CPU 執行）。
-- 口頭 proposal 完成：`Group9_Adapt-or-Alarm_Proposal.pptx`、逐字稿 `Adapt-or-Alarm_口頭報告逐字稿與備答_final.docx`。
+- 口頭 proposal 完成：`Group9_Adapt-or-Alarm_Proposal.pptx`。
 - 細節見 `wam-research/notes.md`、`wam-research/results.tsv`。
 
 ## 下一步

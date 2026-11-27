@@ -40,3 +40,12 @@ venv/
 hf_token*
 CLAUDE.local.md
 .claude/settings.local.json
+
+# 報告用與早期討論的檔案（只留在建立者電腦上）
+Adapt-or-Alarm_口頭報告逐字稿與備答_final.docx
+口頭報告大綱_*.md
+Workstation.txt
+research_assessment.md
+research_topics.md
+principle_figures/
+docs/qa_notes.md
