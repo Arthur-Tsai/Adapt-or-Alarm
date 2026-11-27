@@ -55,7 +55,7 @@ World action model（WAM）會預測動作執行後的未來觀測；預測與�
 4. **決策寫進 `docs/decisions.md`**：任何改變定義、指標、情境、時程或分工的決定，都要附日期、理由與誰同意。只有一個人提議、還沒定案的，寫在「待決定」區。
 5. **收工前交接**：執行 `/handoff`（更新自己的進度檔、commit、push）。
 6. **分支**：在自己的分支開發（例如 `a/perturbation`、`c/replay`），用 PR 合併進 `main`；不要直接 force push `main`。
-7. **不要 commit**：checkpoint、錄製的 episode 資料、log、論文 PDF、任何 token 或密碼（HF token、SSH key）。大檔放各機器的本機空間（工作站為 `/tmp2/$USER/`）。
+7. **不要 commit**：checkpoint、錄製的 episode 資料、log、任何 token 或密碼、伺服器帳號與 IP（HF token、SSH key）。大檔放各機器的本機空間（工作站為 `/tmp2/$USER/`）。
 8. **結果要可追溯**：每個實驗寫一行到 `wam-research/results.tsv`（失敗、逾時也要記），附 seed 數、episode 數、機器與 GPU 型號。只跑 1 個 seed 的結果標「初步」。
 
 ## 工作站規則（在 meow 上工作時必讀）
@@ -70,10 +70,10 @@ GPU 程式一律透過 `wam-research/scripts/run_gpu.sh`；單一 process VRAM �
 | `docs/decisions.md` | 決策紀錄與待決定事項 |
 | `docs/glossary.md` | 名詞與符號 |
 | `progress/` | 每位成員的進度筆記 |
-| `paper_notes/` | 各篇相關論文的中文筆記（索引在 `00_README.md`） |
+| `papers/` | 論文 PDF；`papers/notes/` 是各篇的中文筆記（索引在 `papers/notes/00_README.md`） |
 | `wam-research/` | 實驗程式（工作站用）。注意：`program.md` 是 ABCD 改版**之前**寫的，與 proposal 衝突時以 `docs/proposal.md` 與 `docs/decisions.md` 為準 |
-| `ABCD_Comparison_Proposal.docx`、`Group9_Adapt-or-Alarm_Proposal.pptx` | 目前的正式 proposal 與簡報（A–D 示意圖在 `docs/figures/principle_*.png`） |
-| `scripts/docx2md.py` | 修改 proposal docx 後重新產生 `docs/proposal.md`：`python scripts/docx2md.py ABCD_Comparison_Proposal.docx docs/proposal.md docs/figures` |
+| `proposal files/ABCD_Comparison_Proposal.docx`、`proposal files/Group9_Adapt-or-Alarm_Proposal.pptx` | 目前的正式 proposal 與簡報（A–D 示意圖在 `docs/figures/principle_*.png`） |
+| `scripts/docx2md.py` | 修改 proposal docx 後重新產生 `docs/proposal.md`：`python scripts/docx2md.py "proposal files/ABCD_Comparison_Proposal.docx" docs/proposal.md docs/figures` |
 
 ## 寫作與回答慣例
 - 用繁體中文回答，專有名詞保留英文（TTT、false alarm、baseline、AUROC 等）。

@@ -1,5 +1,6 @@
-# 論文 PDF（太大，請另外分享；筆記在 paper_notes/）
+# PDF（論文 PDF 放在 papers/ 會被追蹤）
 *.pdf
+!papers/*.pdf
 
 # Office 暫存檔
 ~$*

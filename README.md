@@ -26,4 +26,4 @@
 - 合併進 `main` 用 Pull Request。
 
 ## 不放進 repo 的東西
-論文 PDF、checkpoint、錄製的 episode 資料、log、任何 token 或密碼。論文 PDF 請另外分享；每篇的筆記在 `paper_notes/`。
+checkpoint、錄製的 episode 資料、log、任何 token 或密碼、伺服器帳號與 IP。論文 PDF 在 `papers/`，每篇的筆記在 `papers/notes/`。
