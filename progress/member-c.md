@@ -3,6 +3,12 @@
 **負責**：offline replay 流程、episode 層級校準、原則 A1、A2、B、D、統計分析；停損判定。
 **機器**：RTX 3090 / 4090。
 
+## 第一週 issues（11/28–12/4）
+- [#5 重建環境（RTX 3090 / 4090）](https://github.com/Arthur-Tsai/Adapt-or-Alarm/issues/5)
+- [#6 G0 判定（12/1）](https://github.com/Arthur-Tsai/Adapt-or-Alarm/issues/6)
+- [#7 Offline replay 框架：No-TTT 與 Naive-TTT（G2）](https://github.com/Arthur-Tsai/Adapt-or-Alarm/issues/7)
+- [#8 更新 wam-research/program.md 為 ABCD 版本](https://github.com/Arthur-Tsai/Adapt-or-Alarm/issues/8)
+
 ## 下一步（依優先順序）
 1. 重建環境：Miniconda → RoboTwin（`RoboTwin_lila` worktree，commit 264b426）→ LiLa-WAM 與權重 → 依顯卡架構編譯 cuRobo（3090 = sm_86、4090 = sm_89）。
 2. 冒煙測試與重現：beat_block_hammer 5 個 episode；place_dual_shoes、open_microwave、stamp_seal 各 20 個，成功率與論文差 ±10 點內。
