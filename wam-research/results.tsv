@@ -1,0 +1,9 @@
+iter	date	exp_name	hypothesis	change	metric	value	seeds	episodes	gpu_hours	status	note
+0	2026-11-22	p0_smoke3	環境可跑	smoke beat_block_hammer	success	5/5	1	5	0.27	ok	m≈4.0
+0	2026-11-22	p0_verify_a	重現論文成功率	place_dual_shoes/open_microwave/stamp_seal x20	success	60%/70%/82%(9/11)	1	51	6.56	timeout	m≈4.4；1.5h 逾時
+0	2026-11-22	p0_quota_probe	純CUDA配額倍數	torch sleep 300s	m	1.2	-	0	0.10	ok	
+0	2026-11-22	p0_render_probe	渲染配額倍數	SAPIEN rt render 240s	m	4.2	-	0	0.29	ok	倍數來自渲染程序
+0	2026-11-22	pA_clean_b1	蒐集 Clean	place_dual_shoes x25 快速觀測	success	18/25	1	25	1.21	ok	m≈3.4；每個 episode 約 0.049 GPU-hr
+0	2026-11-22	pA_clean_place_dual_shoes_2055	蒐集 Clean	place_dual_shoes 26-50	success	35/50（累計）	1	25	1.12	ok	
+0	2026-11-22	pA_clean_stamp_seal_2116	蒐集 Clean	stamp_seal 1-5	success	3/5	1	5	0.26	crash	cannot create buffer（GPU 爭用）
+0	2026-11-22	pA_clean_stamp_seal_2120	蒐集 Clean	stamp_seal 6-50	success	37/50（累計）	1	45	1.28	ok	

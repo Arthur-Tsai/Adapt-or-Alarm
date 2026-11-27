@@ -1,0 +1,11 @@
+runs/
+logs/
+STOP
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.hdf5
+*.npz
+__pycache__/
+wandb/

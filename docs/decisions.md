@@ -1,0 +1,50 @@
+# 決策紀錄
+
+格式：日期｜決定｜理由｜誰同意。改變定義、指標、情境、時程或分工的決定都寫在這裡。
+新的寫在最上面。還沒定案的放在最下方「待決定」。
+
+## 已定案
+
+### 2026-11-27｜建立共用 GitHub repo，用 CLAUDE.md、Issues 與進度檔協作
+- 理由：三位成員各自使用 Claude，記憶不共享，需要單一的共同資訊來源。
+- 同意：成員 C（待 A、B 確認）
+
+### 2026-11-26｜口頭報告的「第一個」主張限定範圍
+- 決定：只說「據我們所知，第一個在機器人上研究 TTT 與 failure monitoring 共用同一個 foresight residual 時如何互相影響的研究」。
+- 理由：機器人 monitoring 研究都假設模型不更新、TTT 研究只看成功率；研究兩者交互作用的 Han et al.、Schirmer et al.、CANDI 都不在機器人上。AdaWorldPolicy、FAVOR 尚未仔細查核。
+
+### 2026-11-25 前後｜題目由單一方法改為比較 A–D 四種原則
+- 決定：從「提出 Adapt-or-Alarm 單一方法（H2：patch 級殘差分解）」改為「實證比較四種原則」。
+- 理由：Han et al. 的前例中 gate 類補救方法全部失敗；在不知道哪個方向有效之前，公平比較比押寶單一方法更有資訊量。原本的殘差分解想法保留為 D 的延伸方向。
+- 影響：`wam-research/program.md` 仍是舊版（H2、5 種情境、11/24–12/14 時程），**需要由人類更新**；衝突時以 proposal 為準。
+
+### 2026-11-25｜移除 G1（凍結監控誤報）停損條件
+- 理由：若凍結監控表現好，代表原則 A 勝出，這本身就是 RQ2 的答案，不應停損。保留 G0、G2，12/1 判定。
+
+### 2026-11-25｜Benign shift 改用渲染後的影像擾動
+- 理由：LiLa-WAM 以 50 筆 clean + 500 筆 randomized 示範訓練，RoboTwin 內建 randomized 屬分佈內。擾動類型參考 RobustVLA（色溫與亮度、模糊、Gaussian noise）。
+- 第一週要先確認擾動確實降低成功率。
+
+### 2026-11-25｜Threshold 改用 episode 層級 split conformal
+- 理由：相鄰 replan 的預測窗口重疊，逐步的可交換性不成立（Han et al. 的發現 2）。取 Clean 成功 episode 最大分數的 95% 分位數。
+
+### 2026-11-25｜Residual 代入實際執行的動作、flow time t = 1 重算
+- 理由：第 k − 2 次 replan 的預測中，後 16 步動作已被第 k − 1 次的新計畫取代；直接比對會把換計畫誤判成異常。
+
+### 2026-11-25｜外部 baseline 以「-style」重新實作
+- 決定：T³VF-style gate 與 ActProbe-TCE 都套在同一個 LiLa-WAM 上，不跑原論文模型。
+- 理由：公平比較、成本低（T³VF-style 只多取樣幾組動作估計變異數）。
+
+### 2026-11-24｜三台機器分工；H1 以 offline replay 為主、closed-loop 量成功率
+- 理由：meow 上渲染的配額倍數約 4.3，純 CUDA 約 1.2；錄製與 closed-loop 放成員 B 的 3090，offline replay 放 meow。
+- 同一個任務的所有情境在同一台機器上錄製，並記錄 GPU 型號與驅動版本。
+
+### 2026-11-22｜縮小錄製規模（配額倍數造成的預算缺口）
+- 詳見 `wam-research/notes.md` 的階段 0 紀錄。
+
+## 待決定
+- **Residual 的意涵（助教提問）**：foresight 預測可能主要由畫面決定而非動作（LiLa-WAM 論文中換掉動作後相似度仍約 0.85）。提議加做「代入實際動作 vs. 隨機動作」的 residual 比較，量化動作資訊的貢獻。提議者：成員 C。
+- **停滯型失敗**：初步看 3 個 stamp_seal episode，失敗後機器人停住時，預測和「複製目前畫面」一樣好，residual 可能不升高。G0 會檢驗；若成立，需討論是否改用其他分數或接受此限制。
+- **第四個任務**：place_a2b_left 或 move_stapler_pad，先錄 20 個 episode 確認 Clean 成功率在 50–80%。
+- **LeWorldModel 的 TTT 更新範圍**：其 encoder 不是凍結的；提議 TTT 只更新 predictor、凍結 encoder，避免預測目標跟著移動。
+- **更新 `wam-research/program.md`** 為 ABCD 版本（人類負責）。

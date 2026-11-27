@@ -1,0 +1,42 @@
+# 論文 PDF（太大，請另外分享；筆記在 paper_notes/）
+*.pdf
+
+# Office 暫存檔
+~$*
+*.tmp
+
+# 舊版簡報、proposal 與逐字稿（只留在建立者電腦上）
+Adapt-or-Alarm_Proposal.docx
+Adapt-or-Alarm_Proposal_Talk.pptx
+Adapt-or-Alarm_Proposal_Talk_v*.pptx
+Adapt-or-Alarm_Slides.pptx
+Adapt-or-Alarm_口頭報告逐字稿與備答.docx
+Adapt-or-Alarm_口頭報告逐字稿與備答_v*.docx
+
+# 實驗輸出、資料與權重（放各機器本機空間，工作站用 /tmp2/$USER/）
+runs/
+logs/
+data/
+ckpt/
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.hdf5
+*.npz
+*.npy
+wandb/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# 秘密與個人設定
+.env
+*.key
+*.token
+hf_token*
+CLAUDE.local.md
+.claude/settings.local.json

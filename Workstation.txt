@@ -1,0 +1,197 @@
+ws1-ws10 及 meow 主要為支援教學與研究上短期需要大量運算者使用。
+
+請斟酌在每台機器上所執行的程式，不會影響其他使用者的使用權利。
+
+執行需要大量資源之程式時，請隨時注意程式執行的狀態，避免影響到其他使用者的使用權。
+
+在工作站執行數小時以上的程式時，請使用有意義的程式名稱，勿使用 a.out 等預設檔名，以方便識別該程式的用途。
+
+工作站管理團隊可能於機器無法負荷時停止使用者之程式，並直接停止該 process，情節嚴重將限制登入，還請見諒。
+
+細則
+
+每人在一般工作站（ws*）上的 CPU 總用量以 3200% 為限，memory 總用量以 100G 為限；GPU 工作站（meow*）上 CPU 總用量以 1600% 為限，memory 總用量則以 30G 為限。
+
+但若 process 經工作站管理團隊評估有異常使用狀況者（如 CPU utilization 過高），則不在上述細則範圍內，會直接停止該 process 並給予暫時停權處分。
+
+工作站家目錄空間限制
+
+因工作站空間有限，使用者家目錄之空間使用限制如下：
+
+修課學生為 500M
+
+倘若超過使用限制，系統將會讓您的家目錄限制為唯讀狀態。如有使用大型檔案的需求，請善用各工作站之本機空間（/tmp2），以遵守家目錄空間使用規範，並確保存取速度。更多資訊請參考 Tmp2 Usage Rules如下。
+
+目前本系十餘部工作站個別主機 (ws*, meow*) 的 /tmp2 暫存空間在 0.5-12TB 之間不等（詳細容量請見工作站硬體資料，或者使用 df 等指令察看），不過經常有使用者投訴 /tmp2 空間不敷使用，主要原因是有人暫時或累積佔用了大量的空間。
+
+經助教群與負責老師討論後，我們將限制 /tmp2 的個人空間使用量，當個別主機或所有主機總合的 /tmp2 空間小於安全下限時，或個別空間超量使用時，系統會限制其寫入權限，甚至在預警五日後自動刪除部份被警告的檔案，以保障多數使用者權益。
+
+217工作站主要是支援大多數使用者的一般需求，請大家空間用完儘早刪除，個人有長期大量硬碟空間使用需求的，請尋求相關教授實驗室支援。詳細的 /tmp2 使用規則訂定如下：
+
+rule 1
+各工作站之 /tmp2 提供暫存資料作不特定用途，位於各工作站之 local 端。使用者將資料放置於 /tmp2 存取速度較 NFS (Network File System) 快，也可舒緩 NFS 的負載。唯 /tmp2 不提供作為大量資料備份用途，因採用 RAID 0 配置，故也不保證資料之完整，請自行備份。除此之外，工作站將會不定期清理 /tmp2，會清除硬碟中所有資料，工作站管理團隊不負備份責任；清理前會寄信通知，請務必注意。
+
+rule 2
+當某工作站的 /tmp2 剩餘空間比例小於 1/(4n+2) 時，不滿足例外情況的前 n 名 /tmp2 用量的使用者將無法在該工作站上寫入 (read-only)。 例外情況為以下兩點：
+
+使用者的 /tmp2 用量小於剩餘空間
+
+使用者的 /tmp2 用量小於該工作站 /tmp2 總量的 1%
+
+rule 3
+當某工作站的 /tmp2 剩餘空間比例小於 5% 時，工作站組可以寄信通知使用者於五日內清除部分資料。五日後，工作站組將視情況移動部分過度佔用資料(見第4條)並恢復所限制的寫入權限。
+
+rule 4
+在第 3 條中，若使用者們未於五日內清出足夠空間，工作站組會將部分大檔案與長久閒置檔案移置其他硬碟空間並通知使用者。若使用者需要拿回被刪除的資料，請於收信時間起三日內聯絡工作站助教 (217ta@csie.ntu.edu.tw) ，並自行準備儲存裝置複製資料，逾時則無法取回資料。
+
+在使用工作站前，請詳閱工作站使用規範。
+
+查看工作站狀態
+
+本系目前共有 ws1~ws10, meow1~meow2 等工作站，你可以在 monitor.csie.ntu.edu.tw 查看各台工作站當前之狀態（CPU, memory, swap, etc.），決定你要使用哪一台。
+
+在 monitor.csie.ntu.edu.tw 中，你也可以查看目前工作站安裝的套件列表；如果有任何套件上的需求，歡迎寄信至工作站管理團隊（ta217@csie.ntu.edu.tw）詢問。
+
+善用 /tmp2
+
+本系所有工作站都提供了 /home 與 /tmp2 兩個檔案系統供使用者儲存資料；其中 /home 是所有工作站共用的 NFS，i.e. 在 /home 做的操作會在所有工作站間同步，而 /tmp2 是每台工作站本機的儲存空間，提供使用者儲存大量資料。
+
+由於 NFS 效率較差，且家目錄配額有限，如果有儲存大量資料，跑大量 I/O 的程式，或者不需在工作站間同步的使用需求，建議你多加利用 /tmp2 以達到更好的使用效能。
+
+使用 /tmp2 時請不要將檔案直接放至目錄底下；請先創建一個名稱可辨識的目錄（e.g. 學號），接著將你需要使用的資料放至該目錄下。需要注意的是，如果你不希望別人看見你的資料，請記得將目錄權限設定好，這方面工作站管理團隊不負任何管理上的責任，一切由使用者決定。
+
+/tmp2 本質上是暫存空間，工作站管理團隊可能在機器下線 / 重灌 / 升級時將資料清空，每學期也可能一到兩次清空 /tmp2，使用者必須自負保管資料之責任。
+
+/tmp2 的使用上請務必遵守 tmp2 使用規則。
+
+htdocs
+
+你可以在個人家目錄底下使用（創建）htdocs 目錄，將網頁放在該目錄下，便可以使用 https://www.csie.ntu.edu.tw/~[username]/[filename] 瀏覽該網頁了。
+
+index.html 為預設之讀取檔案。
+
+screen / tmux
+
+如果你需要跑執行時間較長，或者同時多個程式，你可以使用 screen 與 tmux 這兩個套件；這兩個套件可以讓你簡單開啟多個工作環境（session），就不需要反覆登入同一台工作站了；同時，你也可以藉由將 session detach 來跑執行時間較長的程式，不需要一直維持連線。
+
+ps / htop
+
+在使用工作站時，你可能會產生一些 zombie process 或持續執行（e.g. 掉入無窮迴圈）的程式；你可以使用 ps 或 htop 指令來查看相關資訊，並將自己產生的 zombie 清除掉，避免消耗工作站不必要的資源:
+
+一般情況下，你可以利用 top 與 htop 這兩個指令監控自己的 process 及工作站的記憶體、CPU負載等資訊；除此之外，你也可以使用 ps -u $username ($username 為你的工作站帳號) 列出目前自己跑的所有 process，或進一步使用 pstree -u [username] 來監測自己的程式 fork 子程式的情況。
+
+當你發現自己產生了 zombie process，你可以先用上述的幾個指令確定 process 的 pid，接著使用 kill -9 $pid ($pid 為該 process 的 pid) 來砍掉自己的 process；如果你確定你要砍掉的 process 都有同樣的名稱或格式，也可以使用 pkill -u $username $pattern （$pattern 為你想要指定的名稱或格式）來砍掉符合條件的 process。
+
+如果你想要進一步知道自己的 process 到底執行了哪些操作（system call），可以使用 strace $program ($program 為你想要跑的程式) 或 strace -p $pid 來追蹤產生的 process。
+
+若你真的無法砍掉自己產生的 process，請儘速來信至 ta217@csie.ntu.edu.tw，工作站管理團隊會協助你處理相關事項。
+
+使用 ulimit 控制 process 與 file descriptor 的上限
+
+工作站上有設定 process / session 的部份資源上限（e.g. 可以開的 file descriptor 數量），你可以使用 ulimit (-a) 指令來查看相關資訊；如果你正在進行撰寫系統相關程式、批改作業等可能會超過資源上限的行為(e.g. 可能會 fork 子程式的 code），可以嘗試降低 soft limit 來避免意外狀況發生（e.g. 無法登入工作站）。
+
+你可以參考 ulimit 的 manual 來了解相關的參數設定：man ulimit。
+
+使用 systemd-run 控制 CPU 與 memory 用量的上限
+
+如果你有限制 CPU 或 memory 的需求，可以使用 systemd-run 來調整上限；這樣做也能有效降低工作站硬體的負擔，如果你沒有迫切需求的話可以固定做設定，以下是簡單的範例：systemd-run --user --scope -p MemoryLimit=3G -p CPUWeight=512 -p IOWeight=500
+
+其中 MemoryLimit 限制 memory usage，CPUWeight 限制 CPU 用量，IOWeight 限制 IO bandwidth 的使用量。
+
+你可以參考這裡來了解相關的參數設定：https://www.freedesktop.org/software/systemd/man/systemd.resource-control.html
+
+SSH key
+
+如果你不想每次登入時都要打密碼，可以考慮改用 SSH key 來登入工作站。
+
+教學： https://www.digitalocean.com/community/tutorials/how-to-set-up-ssh-keys–2
+
+請注意，SSH private key 是非常重要的個人隱私，不要隨意將 private key 交予他人；同時也建議你務必要設定 keyphrase，再利用 SSH agent 登入，這樣你一樣不用打密碼，同時會有更好的安全性。
+
+使用其他的 port 登入
+
+有些網路防火牆會擋下 port 80 與 443 以外的連線，i.e. 假設你只使用 http / https 上網；在這種情況下將無法直接登入工作站；此時你可以用 ssh -p [80/443] [hostname] 來登入。
+
+更改預設的 shell
+
+如果你想使用 bash 以外的 shell，可以在工作站使用 chsh 指令來更換登入預設的 shell。目前工作站提供了 bash, csh, ksh, zsh 等選項，你可以使用該指令詳細查看；此設定會在所有工作站間同步，還請注意。
+
+GPU Policy
+Each user is given 24 GPU-hours as daily quota. Once exceeded, all GPU processes of the user (on both machines) will be killed. The calculation is reset at 0:00 (UTC+8) every day. GPU time is calculated solely by the amount of time an user holds a GPU context, while other metrics, such as GPU load and number of processes, are irrelevant.
+
+One may use arbitrary amount of GPU memory if they have available quota. However, to prevent resource exhaustion (since GPU memory is non-preemptive), if all GPUs on the same machine are running out of free memory (less than 3 GiB of free memory is left in each of them), the system will kill all GPU processes of the heaviest GPU memory consumer if the combined memory usage of the consumer on both machines exceeds 2 GiB.
+
+Useful Tips
+Take a look at the current GPU status (by nvidia-smi or nvtop) before running GPU jobs. ws-status also shows your remaining GPU quota.
+
+PyTorch defaults to use the first 4 GPU, and Tensorflow defaults to use all GPUs on the machine (which results in consuming lots of your GPU quota). To change this, pass environment variable CUDA_VISIBLE_DEVICES=[GPU ID (0 to 7)] to the process. For example, run your training script with the command: CUDA_VISIBLE_DEVICES=0 python train.py
+
+Tensorflow defaults to use all the GPU memory. Use the following code to change this:
+
+config = tf.ConfigProto()
+config.gpu_options.allow_growth = True
+sess = tf.Session(config = config)
+
+Python Package 安裝教學 Python Package Installation Tutorial
+工作站管理團隊一般只負責管理系統套件，若有任何 Python package 的使用需求，你可以將其安裝在 /tmp2 或家目錄下。 一般在個人機器上的安裝指令為
+
+python setup.py install
+然而此指令可能需要將某些檔案寫入如 /lib 等需要 root 權限方能寫入的目錄，故而你需要將其安裝在 /tmp2 或家目錄等開放一般使用者讀寫之目錄；你可以在指令後加上 --prefix [path] 參數來安裝在指定的目錄下，以下是簡單的使用範例：
+
+python setup.py install \
+–prefix=$HOME/python-packages/package-name
+其中 HOME 參數預設指向使用者的家目錄。 安裝完成後，你還需要設定 PYTHONPATH 變數來指定 import 的目錄，簡單的範例如下：
+
+export PYTHONPATH=$HOME/python-packages/package-name/lib/python2.7/site-packages/:$PYTHONPATH
+這樣你就可以順利在程式中 import 該 package 了。你可以將該指令寫在你慣用的 shell 的設定檔中，就不用每次登入都設定一次。
+
+在工作站輸入nvidia-smi
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 580.95.05              Driver Version: 580.95.05      CUDA Version: 13.0     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA GeForce RTX 4090        On  |   00000000:1E:00.0 Off |                  Off |
+| 98%   62C    P2            291W /  450W |   19654MiB /  24564MiB |    100%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+|   1  NVIDIA GeForce RTX 4090        On  |   00000000:1F:00.0 Off |                  Off |
+| 64%   51C    P2             65W /  450W |   20816MiB /  24564MiB |     10%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+|   2  NVIDIA GeForce RTX 4090        On  |   00000000:20:00.0 Off |                  Off |
+| 57%   65C    P2            288W /  450W |    1798MiB /  24564MiB |     97%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+|   3  NVIDIA GeForce RTX 4090        On  |   00000000:21:00.0 Off |                  Off |
+| 35%   49C    P2            100W /  450W |   13729MiB /  24564MiB |     23%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+|   4  NVIDIA GeForce RTX 3090        On  |   00000000:23:00.0 Off |                  N/A |
+| 91%   68C    P2            336W /  350W |   20481MiB /  24576MiB |    100%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+|   5  NVIDIA GeForce RTX 3090        On  |   00000000:24:00.0 Off |                  N/A |
+| 40%   39C    P8             19W /  350W |     389MiB /  24576MiB |      0%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|    0   N/A  N/A         3205019      C   VLLM::EngineCore                      19646MiB |
+|    1   N/A  N/A         3236161      C   python                                20808MiB |
+|    2   N/A  N/A         3663753      C   ...022/go_pred/.venv/bin/python3       1790MiB |
+|    3   N/A  N/A         3602767      C   ...128/envs/starvla25/bin/python      10020MiB |
+|    3   N/A  N/A         3603384      G   ...128/envs/starvla25/bin/python        919MiB |
+|    3   N/A  N/A         3603506      G   ...128/envs/starvla25/bin/python        919MiB |
+|    3   N/A  N/A         3603609      G   ...128/envs/starvla25/bin/python        919MiB |
+|    3   N/A  N/A         3603681      G   ...128/envs/starvla25/bin/python        919MiB |
+|    4   N/A  N/A         3600818      C   VLLM::EngineCore                      20472MiB |
+|    5   N/A  N/A         3662952      C   ...02137/rp-opt/.venv/bin/python        382MiB |
++-----------------------------------------------------------------------------------------+
+
