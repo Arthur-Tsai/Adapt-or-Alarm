@@ -16,7 +16,7 @@
 4. 每天把 Clean 特徵檔備份到第二個地方。
 
 ## 紀錄
-### 2026-12-03｜Clean 重錄完成；G0 未通過；事先登錄 G0-Mixed decision criteria
+### 2026-12-03｜Clean 重錄完成；G0 未通過；pre-registered G0-Mixed decision criteria
 - Clean：3 任務 × 80 episode（畫面已經過 denoising），success rate place_dual_shoes 62.5%、stamp_seal 77.5%、open_microwave 66.3%（論文 60 / 72 / 66），共 75 個失敗。資料在 C 的機器上（約 14 GB，不 commit）。
 - G0：主要指標 AUROC 0.481 [0.400, 0.561]，未通過。exploratory 檢查：空間彙整（含原則 D 的 H 區）與 ActProbe 式 TCE / ACM 都在隨機水準；失敗多是「差一點就成功」。細節見 `wam-research/results/g0_2026-12-03.md`。
 - 起草 `docs/g0_mixed_criteria.md`：在 Mixed 上重測 G0 的 pre-registered decision criteria，待 A、B 確認。

@@ -7,16 +7,16 @@
 -
 
 ## 下一步建議
-- Clean 蒐集佇列（`scripts/run_queue.sh`，用 nohup 在 meow1 背景執行，log 在 `runs/queue_clean.log`）跑完 3 × 50 之後，執行 `python analysis/g0.py --out runs/g0_clean.txt`（只用 CPU）判定停損 0
-- 通過之後：實作混合與偏移情境的擾動（影像擾動參數要先寫進 program.md，交給人類確認）
+- Clean 蒐集佇列（`scripts/run_queue.sh`，用 nohup 在 meow1 背景執行，log 在 `runs/queue_clean.log`）跑完 3 × 50 之後，執行 `python analysis/g0.py --out runs/g0_clean.txt`（只用 CPU）判定 stop-loss 0
+- 通過之後：實作混合與 shift scenario 的 perturbation（image perturbation 參數要先寫進 program.md，交給人類確認）
 
 ## 需要人類決定
-- ~~配額倍數造成的預算缺口~~ → **2026-11-22 人類決定：縮小 A 項**。已改寫 program.md 的 A 項：3 個任務 × 3 個情境 × N，分批蒐集；N 等在空閒 GPU 上量到 T_ep 後再定
+- ~~配額倍數造成的預算缺口~~ → **2026-11-22 人類決定：縮小 A 項**。已改寫 program.md 的 A 項：3 個任務 × 3 個 scenario × N，分批蒐集；N 等在空閒 GPU 上量到 T_ep 後再定
 - C 項（閉迴路）也需要縮小，等 A 項跑完再決定
 - 候選任務：先用已驗證的 place_dual_shoes、open_microwave、stamp_seal（已寫進 program.md）
 
 ## 階段 0 紀錄
-**候選任務**（LiLa-WAM 論文附錄 Table 8，官方 Clean 成功率 50–80%；全表 50 任務的平均可重現論文的 90.48 / 89.04）：
+**候選任務**（LiLa-WAM 論文附錄 Table 8，官方 Clean success rate 50–80%；全表 50 任務的平均可重現論文的 90.48 / 89.04）：
 
 | 任務 | Clean | Randomized |
 |---|---|---|
@@ -33,7 +33,7 @@
 - meow1 連不到 ModelScope → 權重改從官方 Google Drive 鏡像下載
 - LiLa-WAM 的 eval bridge 針對舊版 RoboTwin（`script/`、`task_config/`）→ 用 git worktree 取 2026-07-11 版（commit 264b426）放在 `RoboTwin_lila/`
 - aloha-agilex 預設用 cuRobo 規劃器 → 在 `wam` 環境裝 CUDA 12.8 編譯工具，從原始碼編譯 cuRobo v0.7.8（只編 sm_86、sm_89）
-- cuRobo 把 scipy 升到 1.15.3（RoboTwin 原指定 1.10.1）；若成功率明顯偏離官方，優先懷疑此處
+- cuRobo 把 scipy 升到 1.15.3（RoboTwin 原指定 1.10.1）；若 success rate 明顯偏離官方，優先懷疑此處
 
 ### 階段 0 量測結果（2026-11-22）
 **重現結果**（demo_clean，1 個 seed，初步）：

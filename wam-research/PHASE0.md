@@ -115,11 +115,11 @@ bash /tmp2/$USER/wam-research/scripts/run_gpu.sh p0_smoke 1 -- bash eval.sh
 ## 7. 挑任務（盡量不花 GPU）
 
 不要把 50 個任務全部跑一遍：
-1. 從 LiLa-WAM 論文附錄 Table 8 的逐任務成功率，挑 5–6 個 Clean 成功率 50–80% 的任務。
+1. 從 LiLa-WAM 論文附錄 Table 8 的逐任務 success rate，挑 5–6 個 Clean success rate 50–80% 的任務。
 2. 每個只跑 20 個 episode，確認數字差不多。
 3. 最後留 3–4 個。
 
-失敗數量估算：每個情境至少要 40 個失敗 episode。成功率 70% 時，約需 130 個 episode。
+失敗數量估算：每個 scenario 至少要 40 個失敗 episode。success rate 70% 時，約需 130 個 episode。
 
 ## 8. 回填並提交
 
