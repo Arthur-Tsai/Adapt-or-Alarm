@@ -4,8 +4,8 @@
 
 | 代號 | 姓名 | GitHub 帳號 | 進度檔 |
 |---|---|---|---|
-| A | （待填） | （待填） | [member-a.md](member-a.md) |
-| B | （待填） | （待填） | [member-b.md](member-b.md) |
-| C | （待填） | （待填） | [member-c.md](member-c.md) |
+| A | 林冠辰 | （待填） | [member-a.md](member-a.md) |
+| B | 邱品諺 | （待填） | [member-b.md](member-b.md) |
+| C | 蔡承恩 | Arthur-Tsai | [member-c.md](member-c.md) |
 
-組員：林冠辰、邱品諺、蔡承恩（請各自把姓名填到對應的代號）。
+GitHub 帳號請各自補上。

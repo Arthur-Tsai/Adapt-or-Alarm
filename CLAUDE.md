@@ -72,6 +72,7 @@ World action model（WAM）會預測動作執行後的未來觀測；預測與�
 | `docs/proposal.md` | proposal 全文（由 `ABCD_Comparison_Proposal.docx` 轉換；**以 docx 為正式版本**） |
 | `docs/decisions.md` | 決策紀錄與待決定事項 |
 | `docs/glossary.md` | 名詞與符號 |
+| `docs/g0_mixed_criteria.md` | 在 Mixed 上重測 G0 的事先登錄判定標準（看到 Mixed 資料後不得修改） |
 | `progress/` | 每位成員的進度筆記 |
 | `papers/` | 論文 PDF；`papers/notes/` 是各篇的中文筆記（索引在 `papers/notes/00_README.md`） |
 | `wam-research/` | 實驗程式（工作站用）。注意：`program.md` 是 ABCD 改版**之前**寫的，與 proposal 衝突時以 `docs/proposal.md` 與 `docs/decisions.md` 為準 |
