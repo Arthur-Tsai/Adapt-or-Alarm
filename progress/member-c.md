@@ -10,15 +10,15 @@
 - [#8 更新 wam-research/program.md 為 ABCD 版本](https://github.com/Arthur-Tsai/Adapt-or-Alarm/issues/8)
 
 ## 下一步（依優先順序）
-1. 重建環境：Miniconda → RoboTwin（`RoboTwin_lila` worktree，commit 264b426）→ LiLa-WAM 與權重 → 依顯卡架構編譯 cuRobo（3090 = sm_86、4090 = sm_89）。
-2. 冒煙測試與重現：beat_block_hammer 5 個 episode；place_dual_shoes、open_microwave、stamp_seal 各 20 個，成功率與論文差 ±10 點內。
-3. 錄 Clean → 跑 `wam-research/analysis/g0.py` → **12/1 判定 G0**。
+1. ~~重建環境~~（12/3 完成，含 OIDN 修正）。
+2. 重新錄 Clean（3 任務 × 80，畫面已去雜訊），同時確認成功率與論文接近。
+3. 跑 `wam-research/analysis/g0.py` → 判定 G0（原定 12/1，已延後）。
 4. 建 offline replay（No-TTT、Naive-TTT），先用 Clean 資料測通；Mixed 資料到位後判定 G2。
 
 ## 紀錄
 ### 2026-12-03｜發現並修正模擬器去雜訊（OIDN）失效
 - 現象：sapien 3.0.0b1 內建 OIDN 2.0.1，其 CUDA 模組不支援這台機器的 GPU 架構，日誌出現 `OIDN Error: unsupported device type: CUDA` 與大量 `invalid handle`，所有畫面都沒有去雜訊。
-- 影響：同一 seed 下，修正前後的 DINOv3 特徵 cosine 只有 0.81，與 foresight 預測誤差同量級，會污染 residual 與 G0。上方「冒煙測試與成功率重現」的數字因此作廢；已錄的 12 個 Clean episode 移到伺服器的 `~/wam/invalid/`，不使用。
+- 影響：同一 seed 下，修正前後的 DINOv3 特徵 cosine 只有 0.81，與 foresight 預測誤差同量級，會污染 residual 與 G0。下方「冒煙測試與成功率重現」的數字因此作廢；已錄的 12 個 Clean episode 移到伺服器的 `~/wam/invalid/`，不使用。
 - 修正：從 OIDN 官方 GitHub releases 取得 2.5.1 版，替換 `site-packages/sapien/oidn_library/` 中的 core、CUDA / CPU device 與 tbb 函式庫，並以 symlink 保留 sapien 讀取的 2.0.1 檔名；原檔備份在 `oidn_library.bak_2.0.1/`。修正後無 OIDN 錯誤，畫面高頻雜訊 15.8 → 3.6。
 - 給組員：3090 / 4090 可使用 OIDN 2.0.1 內建的 sm_80 版本，應不受影響；但錄製前仍要檢查日誌沒有 `OIDN Error`。
 - 下一步：重新錄 Clean（3 任務 × 80），同時作為修正後的成功率重現。
