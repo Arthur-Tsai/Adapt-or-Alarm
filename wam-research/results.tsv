@@ -7,5 +7,6 @@ iter	date	exp_name	hypothesis	change	metric	value	seeds	episodes	gpu_hours	statu
 0	2026-11-22	pA_clean_place_dual_shoes_2055	蒐集 Clean	place_dual_shoes 26-50	success	35/50（累計）	1	25	1.12	ok	
 0	2026-11-22	pA_clean_stamp_seal_2116	蒐集 Clean	stamp_seal 1-5	success	3/5	1	5	0.26	crash	cannot create buffer（GPU 爭用）
 0	2026-11-22	pA_clean_stamp_seal_2120	蒐集 Clean	stamp_seal 6-50	success	37/50（累計）	1	45	1.28	ok	
-0	2026-12-03	c_smoke_bbh	環境可跑（重建後）	smoke beat_block_hammer x5，C 的機器	success	4/5	1	5	-	ok	重建後冒煙測試通過
-0	2026-12-03	c_repro_3tasks	重現論文成功率（重建後）	open_microwave/place_dual_shoes/stamp_seal x20，C 的機器	success	85%/75%/70%（17/20、15/20、14/20）	1	60	-	ok	論文 66/60/72；open_microwave、place_dual_shoes 高於 ±10 點，但在 n=20 的二項分布誤差內；初步
+0	2026-12-03	c_smoke_bbh	環境可跑（重建後）	smoke beat_block_hammer x5，C 的機器	success	4/5	1	5	-	invalid	重建後冒煙測試通過；但畫面未去雜訊（OIDN 失效），數字作廢
+0	2026-12-03	c_repro_3tasks	重現論文成功率（重建後）	open_microwave/place_dual_shoes/stamp_seal x20，C 的機器	success	85%/75%/70%（17/20、15/20、14/20）	1	60	-	invalid	論文 66/60/72；畫面未去雜訊（OIDN 失效），數字作廢，以修正後的 Clean 錄製重新確認
+0	2026-12-03	c_oidn_fix_check	修正 OIDN 後畫面恢復去雜訊	OIDN 2.0.1 → 2.5.1，place_dual_shoes x1（同 seed），C 的機器	success	1/1	1	1	-	ok	無 OIDN 錯誤；高頻雜訊 15.8 → 3.6；修正前後 DINOv3 特徵 cos 僅 0.81
