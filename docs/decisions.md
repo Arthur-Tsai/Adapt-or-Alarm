@@ -52,6 +52,13 @@
 - 詳見 `wam-research/notes.md` 的階段 0 紀錄。
 
 ## 待決定
+- **Perturbation 的實作與強度**（提議者：成員 A，12/3；程式在分支 `a/perturbation`，強度數值待 tuning 後補上，**錄任何正式的 Shift / Onset / Mixed 資料前需全組確認**）：
+  - image perturbation：三種成分同時套用在 head camera 渲染後的 RGB，順序為 色溫與亮度 → Gaussian blur → Gaussian noise。整批錄製用同一組固定強度，只有 Gaussian noise 逐張重新取樣。存檔的 `img`、`feat` 與 residual 都是模型實際看到的（perturbation 後的）畫面。
+  - action noise（只有 Mixed）：policy 輸出動作之後、送進模擬器之前，在 12 個手臂關節的目標角度加上 Gaussian noise（單位 rad，每個 control step 獨立取樣）；gripper 不加。policy 自己的 plan 不變。
+  - 同一個 seed 在四種 scenario 下的場景、指令與模型的取樣噪聲都相同，可以逐 episode 配對比較。
+  - 候選強度（5 級 image、3 種 action noise sigma）在 `wam-research/collect/perturb_config.yaml`，目前標為 provisional。
+- **Mixed 的 residual 要代入哪一份動作**（提議者：成員 A，12/3）：加了 action noise 之後，「實際執行的動作」與 policy 的 plan 不同。錄製檔現在多存 `act_exec`（每個 chunk 實際送進模擬器的 16 個動作）。offline replay 重算 t = 1 的預測時要代入 plan 還是 `act_exec`，需要 C 決定並在看 Mixed 資料前寫定；`g0_mixed_criteria.md` 的主要指標用的是錄製時存的 `pred_t1`，代入的是 plan。
+- **Onset 的時間基準**（提議者：成員 A，12/3）：「episode 的 30%–70%」需要一個參考長度。step limit 遠長於成功 episode 的實際長度，用它會讓許多成功 episode 在 perturbation 出現前就結束。提議用各任務 Clean 成功 episode 的 end_step 中位數（需要 C 從 Clean 的 `episodes.jsonl` 提供），填進 `perturb_config.yaml` 的 `onset.ref_steps`。
 - **Mixed 的錄製機器**（提議者：成員 C，12/3）：Clean（3 任務 × 80）已在 C 的機器上錄好。依「同一任務的所有 scenario 在同一台機器上錄製」的規則，G0-Mixed 與 G2 用的 Mixed 應在 C 的機器上錄（使用 A 的 perturbation code）；若改由 B 在 3090 錄，則 B 需在同一台機器重錄 Clean，G0-Mixed 的 success rate 比較也要改用 B 的 Clean。
 - **G0 未通過後的方向**（12/3，急）：(1) 依 stop-loss rule 轉為報告負面結果並分析原因；(2) exploratory 檢查其他 residual 彙整方式（例如 task region H 的平均、patch 最大值），必須標為 exploratory 結果；(3) 改用其他監控 signal 研究 TTT 對監控的影響；但 exploratory 檢查顯示 ActProbe-TCE 同樣是隨機水準，residual − novelty 的 0.61 也可能是 episode 長度造成的假象；(4) 在有明顯失敗事件的資料上重測（例如 Mixed 的 action noise 造成掉落或沒夾到），因為 Clean 的失敗多是「差一點就成功」（見 `wam-research/results/g0_2026-12-03.md`）。若採 (4)，decision criteria 已 pre-registered 於 `docs/g0_mixed_criteria.md`（12/3，成員 C 起草），看到 Mixed 資料前需 A、B 確認。A 的 perturbation code 與 B 的錄製是否繼續，取決於這個決定。
 - **G0、G2 的判定日期**（提議者：成員 C，11/28）：meow 資料遺失後需要重建環境與重錄，G0 仍以 12/1 為目標；G2 需要 A 的 perturbation code 與 Mixed 錄製，可能延到 12/2–12/3。若延後，12/8 凍結日是否不變需全組決定。
