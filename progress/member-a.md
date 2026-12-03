@@ -14,6 +14,13 @@
 ## 紀錄
 （新的寫在最上面）
 
+### 2026-12-04｜perturbation 強度 tuning 完成並提出強度；LeWorldModel 跑通（CPU）
+- **issue #1**：DINOv3 取得後，在 RTX 4090 上跑了 3 任務、共 28 個條件 × 20 episode（`results.tsv` 的 `a_perturb_tune`，約 5.9 GPU-hr）。perturbation 確實降低 success rate（合計 Clean 73%、Shift L3 62%、Mixed L3 + 0.01 55%、Mixed L3 + 0.02 17%），但效果依任務而定。提議 image L3 + action noise sigma 0.01，寫在 `docs/decisions.md` 待決定區，細節在 `wam-research/results/perturb_tuning_2026-12-04.md`。只看了成敗，沒算 residual。
+- **更正 12/3 的說法**：同一個 seed 的場景與 pixel noise 可重現（已用實際 rollout 驗證，20/20），但指令文字每次不同（不影響模型）；另外 expert 預檢在兩個任務上不是確定性的，錄製時要沿用 Clean 的 `progress.json`。
+- **issue #2**：LeWorldModel 官方 checkpoint 在 CPU 上重現（Push-T 48/50、Two-Room 44/50；`results.tsv` 的 `a_lewm_repro`），residual 蒐集程式、TTT 成本量測在分支 `a/lewm` 的 `wam-research/lewm/`。TTT 更新範圍與 residual 的待定事項寫在 `docs/decisions.md` 待決定區。**沒做**：官方 `eval.py` 原檔、Cube、GPU 上的訓練 smoke run 與 GPU 計時；RQ1 與原則 A、B、C 的時間（CPU 約 2 小時 / 3 scenario × 3 seed）是外推。
+- **卡住 / 待回覆**：強度需全組確認後才能把 `perturb_config.yaml` 改為 frozen；Onset 的 `ref_steps` 需要 C 提供 Clean 成功 episode 的 end_step 中位數；open_microwave 在我的機器上 Clean 是 19/20，與 C 的 66.3% 差很多，原因未查。
+- **下一步**：強度確認後交給 C 錄 Mixed；原則 C 的跨 episode 實作；LeWorldModel 的 perturbation 與 GPU 確認。
+
 ### 2026-12-03｜perturbation code 完成（未驗證 success rate）；環境建好，卡在 DINOv3 授權
 - **程式**（分支 `a/perturbation`，尚未 commit / 開 PR）：
   - `wam-research/collect/perturb.py`：Shift / Onset / Mixed 的 image perturbation（色溫與亮度 → Gaussian blur → Gaussian noise）與 action noise（手臂 12 個關節目標加 Gaussian noise，gripper 不加）。不動全域 RNG，同一 seed 在各 scenario 的場景與指令相同。

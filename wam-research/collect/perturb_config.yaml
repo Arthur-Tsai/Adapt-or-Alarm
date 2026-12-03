@@ -26,7 +26,9 @@ image_levels:
 #   sigma         : rad, std per joint per control step
 #   rho           : AR(1) coefficient between consecutive control steps (0 = independent)
 #   gripper_sigma : std on the gripper command in [0, 1]; 0 leaves the grippers untouched
-action_noise: {sigma: 0.02, rho: 0.0, gripper_sigma: 0.0}
+# 0.01 is the value proposed after tuning (results/perturb_tuning_2026-12-04.md): pooled success
+# about 55% vs 73% Clean; 0.02 leaves about 17%.
+action_noise: {sigma: 0.01, rho: 0.0, gripper_sigma: 0.0}
 
 # Onset: the image perturbation switches on at step round(u * ref), u ~ U(lo, hi).
 # ref is the task's entry in ref_steps (intended: median end_step of Clean successful

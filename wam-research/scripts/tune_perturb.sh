@@ -30,6 +30,13 @@ for task in $TASKS; do
     if [ -n "${sigma:-}" ]; then tag+="_s$sigma"; extra+=(--action_sigma "$sigma"); fi
     log="$OUT/logs/${tag}__${task}.log"
 
+    # The expert pre-check is not deterministic for some tasks, so reuse Clean's cached result;
+    # otherwise each condition ends up with a different set of seeds.
+    dst="$OUT/$tag/$scen/$task"
+    if [ "$scen" != clean ] && [ -f "$OUT/clean/clean/$task/progress.json" ] && [ ! -f "$dst/progress.json" ]; then
+      mkdir -p "$dst" && cp "$OUT/clean/clean/$task/progress.json" "$dst/progress.json"
+    fi
+
     for attempt in $(seq 0 "$RETRIES"); do
       used=$(nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits -i "$CUDA_VISIBLE_DEVICES")
       if [ "$used" -gt "$GPU_BUSY_MIB" ]; then
