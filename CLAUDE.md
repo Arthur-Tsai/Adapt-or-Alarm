@@ -5,12 +5,12 @@
 
 ## 一句話說明研究
 World action model（WAM）會預測動作執行後的未來觀測；預測與實際觀測的差距（**foresight residual**）
-同時被 failure monitoring 當作警報訊號、被 test-time training（TTT）當作 loss。若 TTT 連失敗也學進去，
-警報就會失靈（**monitor blinding**）。本研究在機器人 WAM 上**實證比較**四種「決定哪些拿來學、哪些拿來 alarm」的原則，
+同時被 failure monitoring 當作 alarm signal、被 test-time training（TTT）當作 loss。若 TTT 連失敗也學進去，
+alarm 就會失靈（**monitor blinding**）。本研究在機器人 WAM 上**實證比較**四種「決定哪些拿來學、哪些拿來 alarm」的原則，
 而不是提出單一新方法。
 
 - **RQ1**：naive TTT 會不會造成 monitor blinding？分開量測 SNR gain 與 failure absorption 兩個相反效應。
-- **RQ2**：哪一種原則能在什麼情境下維持監控？
+- **RQ2**：哪一種原則能在什麼 scenario 下維持監控？
 - **RQ3**：維持監控要付出多少 success rate 的代價？
 
 | 原則 | 依據的資訊 | 規則 |
@@ -20,29 +20,36 @@ World action model（WAM）會預測動作執行後的未來觀測；預測與�
 | C 依結果分 | 任務結果 | episode 結束後，只學成功 episode 中的 false alarm 片段（改編自 CANDI） |
 | D 依空間分 | 空間 | attention 高的 task region H 只用來 alarm，其餘區域 L 才拿來學（LeWorldModel 不適用） |
 
-參考點：No-TTT（只監控）、Naive-TTT（不加區分地兩者都做）。外部 baseline：T³VF-style gate、ActProbe-TCE（都是在 LiLa-WAM 上依論文描述重新實作）。
+Reference point：No-TTT（只監控）、Naive-TTT（不加區分地兩者都做）。外部 baseline：T³VF-style gate、ActProbe-TCE（都是在 LiLa-WAM 上依論文描述重新實作）。
 
 ## 關鍵定義（改動前必須先在 docs/decisions.md 記錄並取得全組同意）
 - **平台**：主平台 LiLa-WAM 官方 RoboTwin 2.0 checkpoint（0.5B，凍結 DINOv3 + DiT）；第二平台 LeWorldModel（15M，JEPA，全域向量，CEM 規劃）。
 - **Residual**：rₖᵖ = 1 − cos(ŷₖᵖ, V(oₖ)ᵖ)，V = 凍結 DINOv3 倒數第 4 層，P = 300 patch（20 × 15），預測 32 步後。
   每 16 步 replan 一次；代入**實際執行過的動作**、以 flow time t = 1 重算預測，避免「換計畫」被誤判為異常。
-  警報分數取 300 patch 平均（D 改用 H 區平均）。TTT **只更新 adapter**（64 queries），DINOv3 與 DiT 凍結。
-- **Threshold**：episode 層級 split conformal 校準（重疊的預測窗口使逐步保證失效）。
-- **情境**：Clean / Shift / Onset / Mixed，4 任務 × 4 情境 × 80 episode = 1,280 episode。Benign shift 用渲染後的影像擾動，
+  alarm score 取 300 patch 平均（D 改用 H 區平均）。TTT **只更新 adapter**（64 queries），DINOv3 與 DiT 凍結。
+- **Threshold**：episode 層級 split conformal 校準（重疊的預測 window 使逐步保證失效）。
+- **scenario**：Clean / Shift / Onset / Mixed，4 任務 × 4 scenario × 80 episode = 1,280 episode。Benign shift 用渲染後的 image perturbation，
   不用 RoboTwin 內建 randomized（屬訓練分佈內）。
 - **任務**：place_dual_shoes、stamp_seal、open_microwave，第四個從 place_a2b_left、move_stapler_pad 中選。
-- **Stop-loss gates（12/1 判定）**：G0 = No-TTT 在 Clean 的 failure detection AUROC ≥ 0.65；
+- **Stop-loss gates**：G0 = No-TTT 在 Clean 的 failure detection AUROC ≥ 0.65；
   G2 = Mixed 中 Naive-TTT 的 AUROC 比 No-TTT 低 ≥ 0.05 且 95% CI 不含 0。
+  **G0（Clean）已於 12/3 判定未通過**（AUROC 0.481）；在 Mixed 上重測的 decision criteria 見 `docs/g0_mixed_criteria.md`（待全組確認）。
 
 ## 時程（2026/11/27–12/18）
-12/1 判定 G0、G2 → 12/8 凍結所有規則與超參數（只用驗證切分）→ 12/14 結束所有實驗 → 12/18 報告與簡報完成。
+原定 12/1 判定 G0、G2（G0 已於 12/3 判定未通過；G0-Mixed 與 G2 待 Mixed 資料，目標 12/6）→ 12/8 凍結所有規則與超參數（只用 validation split）→ 12/14 結束所有實驗 → 12/18 報告與簡報完成。
 延誤時依序刪減：T³VF-style → Local shift → closed-loop 第二個 seed → LeWorldModel 上的 B → closed-loop 的 Onset。
 **四種原則在 offline replay 中的比較是主實驗，不刪減。**
+
+## 目前進度（2026-12-03）
+- **C**：環境重建完成（含模擬器 OIDN denoising 修正）；Clean 3 任務 × 80 已錄好，success rate 與論文相符；**G0 未通過**（AUROC 0.481），exploratory 檢查顯示 Clean 失敗多為「差一點就成功」，residual 與 TCE 都偵測不到。
+- **待全組決定**：G0 未通過後的方向（`docs/decisions.md` 待決定區）、`docs/g0_mixed_criteria.md`、Mixed 的錄製機器。
+- **A**：perturbation code（Mixed 需要）進度待回報。**B**：3090 環境與錄製進度待回報。
+- 詳細結果：`wam-research/results/g0_2026-12-03.md`；各人進度：`progress/`。
 
 ## 分工
 | 成員 | 機器 | 負責 |
 |---|---|---|
-| A | RTX 5090 / 4090 / 3090（需搶用） | 擾動程式（含 Onset）、原則 C 的跨 episode 實作、LeWorldModel；有空檔時分擔 closed-loop |
+| A | RTX 5090 / 4090 / 3090（需搶用） | perturbation code（含 Onset）、原則 C 的跨 episode 實作、LeWorldModel；有空檔時分擔 closed-loop |
 | B | RTX 3090（保證）、A6000（不保證） | 所有正式錄製、T³VF-style 與 ActProbe baseline、closed-loop 主實驗 |
 | C | RTX 3090 / 4090 | offline replay 流程、episode 層級校準、原則 A1、A2、B、D、統計分析 |
 
@@ -52,7 +59,7 @@ World action model（WAM）會預測動作執行後的未來觀測；預測與�
 1. **開工先同步**：執行 `/sync`（git pull、讀最新決策與所有人的進度、列出 open issues）。
 2. **任務用 GitHub Issues 管理**：一個任務一個 issue，指派給負責人；完成時在 issue 留言結果並關閉。沒有 `gh` 時請使用者到 GitHub 網頁看。
 3. **進度寫在自己的檔案**：只改 `progress/member-<自己>.md`，不改別人的進度檔，避免衝突。
-4. **決策寫進 `docs/decisions.md`**：任何改變定義、指標、情境、時程或分工的決定，都要附日期、理由與誰同意。只有一個人提議、還沒定案的，寫在「待決定」區。
+4. **決策寫進 `docs/decisions.md`**：任何改變定義、指標、scenario、時程或分工的決定，都要附日期、理由與誰同意。只有一個人提議、還沒定案的，寫在「待決定」區。
 5. **收工前交接**：執行 `/handoff`（更新自己的進度檔、commit、push）。
 6. **分支**：在自己的分支開發（例如 `a/perturbation`、`c/replay`），用 PR 合併進 `main`；不要直接 force push `main`。
 7. **不要 commit**：checkpoint、錄製的 episode 資料、log、任何 token 或密碼、伺服器帳號與 IP（HF token、SSH key）。大檔放各機器的本機空間。
@@ -72,7 +79,7 @@ World action model（WAM）會預測動作執行後的未來觀測；預測與�
 | `docs/proposal.md` | proposal 全文（由 `ABCD_Comparison_Proposal.docx` 轉換；**以 docx 為正式版本**） |
 | `docs/decisions.md` | 決策紀錄與待決定事項 |
 | `docs/glossary.md` | 名詞與符號 |
-| `docs/g0_mixed_criteria.md` | 在 Mixed 上重測 G0 的事先登錄判定標準（看到 Mixed 資料後不得修改） |
+| `docs/g0_mixed_criteria.md` | 在 Mixed 上重測 G0 的 pre-registered decision criteria（看到 Mixed 資料後不得修改） |
 | `progress/` | 每位成員的進度筆記 |
 | `papers/` | 論文 PDF；`papers/notes/` 是各篇的中文筆記（索引在 `papers/notes/00_README.md`） |
 | `wam-research/` | 實驗程式（工作站用）。注意：`program.md` 是 ABCD 改版**之前**寫的，與 proposal 衝突時以 `docs/proposal.md` 與 `docs/decisions.md` 為準 |

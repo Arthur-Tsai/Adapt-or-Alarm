@@ -4,8 +4,7 @@
 
 | 代號 | 姓名 | GitHub 帳號 | 進度檔 |
 |---|---|---|---|
-| A | 林冠辰 | （待填） | [member-a.md](member-a.md) |
-| B | 邱品諺 | （待填） | [member-b.md](member-b.md) |
+| A | 林冠辰 | gclinian | [member-a.md](member-a.md) |
+| B | 邱品諺 | itsnickchiu | [member-b.md](member-b.md) |
 | C | 蔡承恩 | Arthur-Tsai | [member-c.md](member-c.md) |
 
-GitHub 帳號請各自補上。

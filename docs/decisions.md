@@ -1,13 +1,13 @@
 # 決策紀錄
 
-格式：日期｜決定｜理由｜誰同意。改變定義、指標、情境、時程或分工的決定都寫在這裡。
+格式：日期｜決定｜理由｜誰同意。改變定義、指標、scenario、時程或分工的決定都寫在這裡。
 新的寫在最上面。還沒定案的放在最下方「待決定」。
 
 ## 已定案
 
 ### 2026-12-03｜G0 未通過：No-TTT 的 foresight residual 偵測不到失敗
-- 結果：Clean 3 任務 × 80 episode（75 個失敗），事先固定的主要指標 AUROC = 0.481（95% CI [0.400, 0.561]），未達 ≥ 0.65 且下界 > 0.5。診斷顯示不是時間窗口或停滯型失敗造成；同一時間點成敗的 residual 幾乎相同。細節見 `wam-research/results/g0_2026-12-03.md`。
-- 依 proposal 4.7 節的停損規則，residual 不能作為這個模型上的失敗訊號。後續方向需全組決定（見待決定）。
+- 結果：Clean 3 任務 × 80 episode（75 個失敗），事先固定的主要指標 AUROC = 0.481（95% CI [0.400, 0.561]），未達 ≥ 0.65 且下界 > 0.5。診斷顯示不是 time window 或停滯型失敗造成；同一時間點成敗的 residual 幾乎相同。細節見 `wam-research/results/g0_2026-12-03.md`。
+- 依 proposal 4.7 節的 stop-loss rule，residual 不能作為這個模型上的失敗 signal。後續方向需全組決定（見待決定）。
 - 判定者：成員 C
 
 ### 2026-11-28｜成員 C 在 meow 上的環境與資料遺失，改在 RTX 3090 / 4090 上重建
@@ -20,22 +20,22 @@
 
 ### 2026-11-26｜口頭報告的「第一個」主張限定範圍
 - 決定：只說「據我們所知，第一個在機器人上研究 TTT 與 failure monitoring 共用同一個 foresight residual 時如何互相影響的研究」。
-- 理由：機器人 monitoring 研究都假設模型不更新、TTT 研究只看成功率；研究兩者交互作用的 Han et al.、Schirmer et al.、CANDI 都不在機器人上。AdaWorldPolicy、FAVOR 尚未仔細查核。
+- 理由：機器人 monitoring 研究都假設模型不更新、TTT 研究只看 success rate；研究兩者交互作用的 Han et al.、Schirmer et al.、CANDI 都不在機器人上。AdaWorldPolicy、FAVOR 尚未仔細查核。
 
 ### 2026-11-25 前後｜題目由單一方法改為比較 A–D 四種原則
 - 決定：從「提出 Adapt-or-Alarm 單一方法（H2：patch 級殘差分解）」改為「實證比較四種原則」。
 - 理由：Han et al. 的前例中 gate 類補救方法全部失敗；在不知道哪個方向有效之前，公平比較比押寶單一方法更有資訊量。原本的殘差分解想法保留為 D 的延伸方向。
-- 影響：`wam-research/program.md` 仍是舊版（H2、5 種情境、11/24–12/14 時程），**需要由人類更新**；衝突時以 proposal 為準。
+- 影響：`wam-research/program.md` 仍是舊版（H2、5 種 scenario、11/24–12/14 時程），**需要由人類更新**；衝突時以 proposal 為準。
 
-### 2026-11-25｜移除 G1（凍結監控誤報）停損條件
-- 理由：若凍結監控表現好，代表原則 A 勝出，這本身就是 RQ2 的答案，不應停損。保留 G0、G2，12/1 判定。
+### 2026-11-25｜移除 G1（frozen monitor false alarm）stop-loss condition
+- 理由：若 frozen monitor 表現好，代表原則 A 勝出，這本身就是 RQ2 的答案，不應觸發 stop-loss。保留 G0、G2，12/1 判定。
 
-### 2026-11-25｜Benign shift 改用渲染後的影像擾動
-- 理由：LiLa-WAM 以 50 筆 clean + 500 筆 randomized 示範訓練，RoboTwin 內建 randomized 屬分佈內。擾動類型參考 RobustVLA（色溫與亮度、模糊、Gaussian noise）。
-- 第一週要先確認擾動確實降低成功率。
+### 2026-11-25｜Benign shift 改用渲染後的 image perturbation
+- 理由：LiLa-WAM 以 50 筆 clean + 500 筆 randomized 示範訓練，RoboTwin 內建 randomized 屬分佈內。perturbation 類型參考 RobustVLA（色溫與亮度、模糊、Gaussian noise）。
+- 第一週要先確認 perturbation 確實降低 success rate。
 
 ### 2026-11-25｜Threshold 改用 episode 層級 split conformal
-- 理由：相鄰 replan 的預測窗口重疊，逐步的可交換性不成立（Han et al. 的發現 2）。取 Clean 成功 episode 最大分數的 95% 分位數。
+- 理由：相鄰 replan 的預測 window 重疊，逐步的可交換性不成立（Han et al. 的發現 2）。取 Clean 成功 episode 最大分數的 95% 分位數。
 
 ### 2026-11-25｜Residual 代入實際執行的動作、flow time t = 1 重算
 - 理由：第 k − 2 次 replan 的預測中，後 16 步動作已被第 k − 1 次的新計畫取代；直接比對會把換計畫誤判成異常。
@@ -44,18 +44,19 @@
 - 決定：T³VF-style gate 與 ActProbe-TCE 都套在同一個 LiLa-WAM 上，不跑原論文模型。
 - 理由：公平比較、成本低（T³VF-style 只多取樣幾組動作估計變異數）。
 
-### 2026-11-24｜三台機器分工；H1 以 offline replay 為主、closed-loop 量成功率
+### 2026-11-24｜三台機器分工；H1 以 offline replay 為主、closed-loop 量 success rate
 - 理由：meow 上渲染的配額倍數約 4.3，純 CUDA 約 1.2；錄製與 closed-loop 放成員 B 的 3090，offline replay 放 meow。
-- 同一個任務的所有情境在同一台機器上錄製，並記錄 GPU 型號與驅動版本。
+- 同一個任務的所有 scenario 在同一台機器上錄製，並記錄 GPU 型號與驅動版本。
 
 ### 2026-11-22｜縮小錄製規模（配額倍數造成的預算缺口）
 - 詳見 `wam-research/notes.md` 的階段 0 紀錄。
 
 ## 待決定
-- **G0 未通過後的方向**（12/3，急）：(1) 依停損規則轉為報告負面結果並分析原因；(2) 探索性檢查其他 residual 彙整方式（例如 task region H 的平均、patch 最大值），必須標為探索性結果；(3) 改用其他監控訊號研究 TTT 對監控的影響；但探索性檢查顯示 ActProbe-TCE 同樣是隨機水準，residual − novelty 的 0.61 也可能是 episode 長度造成的假象；(4) 在有明顯失敗事件的資料上重測（例如 Mixed 的動作雜訊造成掉落或沒夾到），因為 Clean 的失敗多是「差一點就成功」（見 `wam-research/results/g0_2026-12-03.md`）。若採 (4)，判定標準已事先登錄於 `docs/g0_mixed_criteria.md`（12/3，成員 C 起草），看到 Mixed 資料前需 A、B 確認。A 的擾動程式與 B 的錄製是否繼續，取決於這個決定。
-- **G0、G2 的判定日期**（提議者：成員 C，11/28）：meow 資料遺失後需要重建環境與重錄，G0 仍以 12/1 為目標；G2 需要 A 的擾動程式與 Mixed 錄製，可能延到 12/2–12/3。若延後，12/8 凍結日是否不變需全組決定。
+- **Mixed 的錄製機器**（提議者：成員 C，12/3）：Clean（3 任務 × 80）已在 C 的機器上錄好。依「同一任務的所有 scenario 在同一台機器上錄製」的規則，G0-Mixed 與 G2 用的 Mixed 應在 C 的機器上錄（使用 A 的 perturbation code）；若改由 B 在 3090 錄，則 B 需在同一台機器重錄 Clean，G0-Mixed 的 success rate 比較也要改用 B 的 Clean。
+- **G0 未通過後的方向**（12/3，急）：(1) 依 stop-loss rule 轉為報告負面結果並分析原因；(2) exploratory 檢查其他 residual 彙整方式（例如 task region H 的平均、patch 最大值），必須標為 exploratory 結果；(3) 改用其他監控 signal 研究 TTT 對監控的影響；但 exploratory 檢查顯示 ActProbe-TCE 同樣是隨機水準，residual − novelty 的 0.61 也可能是 episode 長度造成的假象；(4) 在有明顯失敗事件的資料上重測（例如 Mixed 的 action noise 造成掉落或沒夾到），因為 Clean 的失敗多是「差一點就成功」（見 `wam-research/results/g0_2026-12-03.md`）。若採 (4)，decision criteria 已 pre-registered 於 `docs/g0_mixed_criteria.md`（12/3，成員 C 起草），看到 Mixed 資料前需 A、B 確認。A 的 perturbation code 與 B 的錄製是否繼續，取決於這個決定。
+- **G0、G2 的判定日期**（提議者：成員 C，11/28）：meow 資料遺失後需要重建環境與重錄，G0 仍以 12/1 為目標；G2 需要 A 的 perturbation code 與 Mixed 錄製，可能延到 12/2–12/3。若延後，12/8 凍結日是否不變需全組決定。
 - **Residual 的意涵（助教提問）**：foresight 預測可能主要由畫面決定而非動作（LiLa-WAM 論文中換掉動作後相似度仍約 0.85）。提議加做「代入實際動作 vs. 隨機動作」的 residual 比較，量化動作資訊的貢獻。提議者：成員 C。
 - **停滯型失敗**：初步看 3 個 stamp_seal episode，失敗後機器人停住時，預測和「複製目前畫面」一樣好，residual 可能不升高。G0 會檢驗；若成立，需討論是否改用其他分數或接受此限制。
-- **第四個任務**：place_a2b_left 或 move_stapler_pad，先錄 20 個 episode 確認 Clean 成功率在 50–80%。
+- **第四個任務**：place_a2b_left 或 move_stapler_pad，先錄 20 個 episode 確認 Clean success rate 在 50–80%。
 - **LeWorldModel 的 TTT 更新範圍**：其 encoder 不是凍結的；提議 TTT 只更新 predictor、凍結 encoder，避免預測目標跟著移動。
 - **更新 `wam-research/program.md`** 為 ABCD 版本（人類負責）。
