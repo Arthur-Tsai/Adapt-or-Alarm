@@ -12,3 +12,5 @@ iter	date	exp_name	hypothesis	change	metric	value	seeds	episodes	gpu_hours	statu
 0	2026-12-03	c_oidn_fix_check	修正 OIDN 後畫面恢復去雜訊	OIDN 2.0.1 → 2.5.1，place_dual_shoes x1（同 seed），C 的機器	success	1/1	1	1	-	ok	無 OIDN 錯誤；高頻雜訊 15.8 → 3.6；修正前後 DINOv3 特徵 cos 僅 0.81
 0	2026-12-03	c_clean_3x80	錄製 Clean（OIDN 修正後）	place_dual_shoes/stamp_seal/open_microwave x80，C 的機器	success	62.5%/77.5%/66.3%（50/62/53）	1	240	-	ok	論文 60/72/66，皆在 ±10 點內
 0	2026-12-03	c_g0	G0：No-TTT residual 可偵測失敗	analysis/g0.py（事先固定的主要指標）	AUROC(max_t1)	0.481 [0.400,0.561]	1	240	0	FAIL	見 wam-research/results/g0_2026-12-03.md
+0	2026-12-04	a_perturb_tune	perturbation 讓 success rate 下降	Shift L2–L4、Mixed L2/L3 × sigma 0.005–0.05，3 任務，各 20 episode，A 的 RTX 4090	success（合計）	Clean 73% / Shift L3 62% / Mixed L3+0.01 55% / Mixed L3+0.02 17%	1	560	5.9	ok	初步；只看成敗，未算 residual；效果依任務而定；見 wam-research/results/perturb_tuning_2026-12-04.md
+0	2026-12-04	a_lewm_repro	LeWorldModel 官方 checkpoint 可重現	官方評測設定（50 episode、seed 42、CEM），改寫的 collect_lewm.py，CPU	success	Push-T 96%（48/50）/ Two-Room 88%（44/50）	1	100	0	ok	初步；論文 96 / 87；未跑官方 eval.py 原檔與 GPU；程式在分支 a/lewm

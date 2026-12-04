@@ -5,6 +5,16 @@
 
 ## 已定案
 
+### 2026-12-04｜Shift / Onset / Mixed 的 perturbation 實作與強度
+- **image perturbation**（Shift、Onset、Mixed 共用）：套用在 head camera 渲染後的 RGB，順序為 色溫與亮度 → Gaussian blur → Gaussian noise；強度 L3 = 色溫 0.15（R × 1.15、B × 0.85）、亮度 × 0.7、blur sigma 1.5 px、noise std 0.04（滿刻度的比例）。整批固定，只有 Gaussian noise 逐張重新取樣。存檔的 `img`、`feat` 是模型實際看到的畫面。
+- **action noise**（只有 Mixed）：policy 輸出之後、送進模擬器之前，在 12 個手臂關節的目標角度加上每個 control step 獨立的 Gaussian noise，sigma = 0.01 rad；gripper 不加。
+- **Onset**：perturbation 在第 round(u × ref) 步開始，u ~ U(0.3, 0.7)，ref 為各任務 Clean 成功 episode 的 end_step 中位數：open_microwave 205、place_dual_shoes 218、stamp_seal 130（C 的 Clean 3 × 80）。第四個任務選定後補上。
+- **錄製**：錄 Shift / Onset / Mixed 前，先把同任務 Clean 的 `progress.json` 複製到新 scenario 的輸出資料夾，沿用 Clean 的 expert 預檢結果，seed 才會與 Clean 一致（預檢在 place_dual_shoes、open_microwave 上不是確定性的）。meta 的 `instruction` 每次執行都不同，不能用來配對。
+- **G0-Mixed 的 residual**：照 `docs/g0_mixed_criteria.md`，用錄製時存的 `pred_t1`（代入 policy 的 plan）。用 `act_exec`（實際執行的動作）重算的版本放在 offline replay，標為補充分析。
+- 理由：tuning（3 任務 × 20 episode，初步，只看成敗）中 Mixed L3 + 0.01 的合計 success rate 為 55%，Clean 為 73%；sigma 0.02 只剩 17%。`g0_mixed_criteria.md` 的前提條件（Mixed 比 Clean 低 ≥ 10 個百分點）仍以 C 機器上錄的 Mixed 實際檢查。已知限制：效果依任務而定，image perturbation 只明顯影響 stamp_seal。細節見 `wam-research/results/perturb_tuning_2026-12-04.md`。
+- 設定檔：`wam-research/collect/perturb_config.yaml`（status: frozen）。
+- 同意：成員 A、C（issue #1）；成員 B 尚未回覆。
+
 ### 2026-12-03｜G0 未通過：No-TTT 的 foresight residual 偵測不到失敗
 - 結果：Clean 3 任務 × 80 episode（75 個失敗），事先固定的主要指標 AUROC = 0.481（95% CI [0.400, 0.561]），未達 ≥ 0.65 且下界 > 0.5。診斷顯示不是 time window 或停滯型失敗造成；同一時間點成敗的 residual 幾乎相同。細節見 `wam-research/results/g0_2026-12-03.md`。
 - 依 proposal 4.7 節的 stop-loss rule，residual 不能作為這個模型上的失敗 signal。後續方向需全組決定（見待決定）。
@@ -58,5 +68,10 @@
 - **Residual 的意涵（助教提問）**：foresight 預測可能主要由畫面決定而非動作（LiLa-WAM 論文中換掉動作後相似度仍約 0.85）。提議加做「代入實際動作 vs. 隨機動作」的 residual 比較，量化動作資訊的貢獻。提議者：成員 C。
 - **停滯型失敗**：初步看 3 個 stamp_seal episode，失敗後機器人停住時，預測和「複製目前畫面」一樣好，residual 可能不升高。G0 會檢驗；若成立，需討論是否改用其他分數或接受此限制。
 - **第四個任務**：place_a2b_left 或 move_stapler_pad，先錄 20 個 episode 確認 Clean success rate 在 50–80%。
-- **LeWorldModel 的 TTT 更新範圍**：其 encoder 不是凍結的；提議 TTT 只更新 predictor、凍結 encoder，避免預測目標跟著移動。
+- **LeWorldModel 的 TTT 更新範圍**（原提議者：成員 C；12/4 成員 A 依程式碼補充）：提議 TTT 只更新 predictor 與 `pred_proj`（共 1,158 萬個參數），凍結 encoder、projector、action encoder。理由：訓練 loss 沒有 EMA target 也沒有 stop-gradient，更新 encoder 會同時移動預測目標、goal embedding 與 planner 的 cost；encoder 凍結時 SIGReg 的梯度為 0，TTT loss 只剩預測誤差。待定的細節：`pred_proj` 的 BatchNorm 需維持 eval mode（TTT 的 batch 只有 1–3 個 token）；predictor 的 dropout 0.1 在 TTT 時開或關；是否納入 action encoder。
+- **LeWorldModel 的 residual 與評測設定**（提議者：成員 A，12/4；程式在分支 `a/lewm`，說明見 `wam-research/lewm/README.md`）：
+  - residual 定義：以 5 個環境步的 action block 為一步，比較 predictor 用實際執行的動作預測的下一個 embedding 與 encoder 對實際觀測算出的 embedding（192 維）；MSE（訓練 loss 的距離）與 1 − cos 都有存，兩者相關 0.95–0.99。
+  - 官方評測一個 episode 只有 50 個環境步，最多 10 個 residual 值，成功的通常只有 4–5 個；失敗的 episode 跑滿、成功的提早結束，取最大值或總和的分數會混入 episode 長度。要不要加長 episode（偏離官方設定）、episode 分數怎麼定，需要討論。
+  - Clean 下失敗太少（Push-T 2/50、Two-Room 6/50，初步），沒有 perturbation 就不夠做監控分析。提議以 Push-T 為主（重現論文數字、成本低），失敗靠 perturbation 產生；Cube（論文 74%）尚未驗證，資料集 102 GB。
+  - residual 要用 planner 的 1 張歷史畫面還是訓練時的 3 張，兩種都有存，待決定。
 - **更新 `wam-research/program.md`** 為 ABCD 版本（人類負責）。

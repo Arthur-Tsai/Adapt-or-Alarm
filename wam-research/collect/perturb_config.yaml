@@ -1,0 +1,39 @@
+# Perturbation settings for the shift / onset / mixed scenarios (collect/perturb.py).
+#
+# status: frozen -> these values are recorded in docs/decisions.md (2026-12-04) and are the ones
+# to use for formal Shift / Onset / Mixed recordings. Changing them needs a new entry there.
+# One recording batch uses one fixed setting; collect_rollouts.py refuses to resume a
+# directory that was started with different values.
+status: frozen
+
+# Image perturbation used by shift, onset and mixed (all three components together).
+#   color_temp : R gain = 1 + t, B gain = 1 - t (t > 0 is warmer)
+#   brightness : gain on all channels
+#   blur_sigma : Gaussian blur sigma in pixels at head-camera resolution (320 x 240)
+#   noise_std  : additive Gaussian noise std as a fraction of full scale (255)
+image: {color_temp: 0.15, brightness: 0.70, blur_sigma: 1.5, noise_std: 0.04}
+
+# Severity ladder used for tuning (--image_level N). Level 3 is the agreed `image` above.
+image_levels:
+  1: {color_temp: 0.05, brightness: 0.90, blur_sigma: 0.5, noise_std: 0.01}
+  2: {color_temp: 0.10, brightness: 0.80, blur_sigma: 1.0, noise_std: 0.02}
+  3: {color_temp: 0.15, brightness: 0.70, blur_sigma: 1.5, noise_std: 0.04}
+  4: {color_temp: 0.20, brightness: 0.60, blur_sigma: 2.0, noise_std: 0.06}
+  5: {color_temp: 0.30, brightness: 0.50, blur_sigma: 3.0, noise_std: 0.08}
+
+# Action noise used by mixed only: Gaussian noise on the 12 arm joint targets.
+#   sigma         : rad, std per joint per control step
+#   rho           : AR(1) coefficient between consecutive control steps (0 = independent)
+#   gripper_sigma : std on the gripper command in [0, 1]; 0 leaves the grippers untouched
+# 0.01: pooled success about 55% vs 73% Clean in tuning (results/perturb_tuning_2026-12-04.md);
+# 0.02 leaves about 17%.
+action_noise: {sigma: 0.01, rho: 0.0, gripper_sigma: 0.0}
+
+# Onset: the image perturbation switches on at step round(u * ref), u ~ U(lo, hi).
+# ref = median end_step of the successful Clean episodes of the task (member C's 3 x 80 Clean
+# recording). Tasks not listed fall back to the task's step limit, which is much longer than a
+# successful episode, so add the fourth task here before recording its Onset.
+onset:
+  lo: 0.3
+  hi: 0.7
+  ref_steps: {open_microwave: 205, place_dual_shoes: 218, stamp_seal: 130}

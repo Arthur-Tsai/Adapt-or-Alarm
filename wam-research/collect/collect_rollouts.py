@@ -24,6 +24,13 @@ Per chunk k (prediction at control step q_k, every 16 steps) we store:
   cond         (68,768) f16    cond_tokens of the t=1 pass
   dit_attn     (12,68) f16     DiT self-attn, action queries -> cond tokens (mean over heads & action queries), t=1 pass
   adapter_attn (4,64,305) f16  adapter cross-attn, queries -> DINO tokens (1 CLS + 4 reg + 300 patches), t=1 pass
+  act_exec     (16,14) f32     actions actually sent to the simulator while this chunk was active
+                               (= chunk[:16] plus action noise in mixed); NaN rows = not executed
+  pert_on      ()      bool    whether img is the perturbed image (always False in clean)
+
+Scenarios (--scenario, see collect/perturb.py and collect/perturb_config.yaml):
+  clean / shift / onset / mixed. In the perturbed scenarios img, feat and everything the model
+  computes come from the perturbed head-camera image, i.e. what the policy actually saw.
 """
 import argparse
 import json
@@ -31,6 +38,10 @@ import os
 import sys
 import time
 import types
+
+HERE = os.path.dirname(os.path.abspath(__file__))  # before eval_vla_bridge changes the cwd
+sys.path.insert(0, HERE)
+import perturb as P  # noqa: E402
 
 ROBOTWIN_ROOT = os.environ.get("ROBOTWIN_ROOT", f"/tmp2/{os.environ['USER']}/RoboTwin_lila")
 VLA_ROOT = os.environ.get("VLA_ROOT", f"/tmp2/{os.environ['USER']}/LiLa-WAM")
@@ -216,7 +227,12 @@ def save_episode(path, recs, meta):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--task", required=True)
-    ap.add_argument("--scenario", default="clean", choices=["clean"])  # shift / mixed: TODO
+    ap.add_argument("--scenario", default="clean", choices=list(P.SCENARIOS))
+    ap.add_argument("--pert_config", default=os.path.join(HERE, "perturb_config.yaml"))
+    ap.add_argument("--image_level", type=int, default=None,
+                    help="tuning only: use this row of image_levels instead of the config's image block")
+    ap.add_argument("--action_sigma", type=float, default=None,
+                    help="tuning only: override action_noise.sigma (rad)")
     ap.add_argument("--task_config", default="demo_clean")
     ap.add_argument("--n_episodes", type=int, required=True)
     ap.add_argument("--out_root", default=f"/tmp2/{os.environ['USER']}/data/rollouts")
@@ -236,6 +252,29 @@ def main():
     prog = load_progress(prog_path)
     done = {f[3:-4] for f in os.listdir(out_dir) if f.startswith("ep_") and f.endswith(".npz")}
     print(f"[collect] {a.task}/{a.scenario}: {len(done)} done, target {a.n_episodes}", flush=True)
+
+    # ---- perturbation settings: one fixed setting per output directory ----
+    pcfg = P.load_config(a.pert_config, image_level=a.image_level, action_sigma=a.action_sigma)
+    resolved = pcfg.resolved(a.scenario)
+    guard_path = os.path.join(out_dir, "perturb.json")
+    if os.path.exists(guard_path):
+        with open(guard_path) as f:
+            prev = json.load(f)
+        if prev != resolved:
+            sys.exit(f"[collect] {out_dir} was started with different perturbation settings:\n"
+                     f"  existing: {json.dumps(prev, sort_keys=True)}\n"
+                     f"  now:      {json.dumps(resolved, sort_keys=True)}\n"
+                     "Use another --out_root, or restore the settings.")
+    elif done and a.scenario != "clean":
+        sys.exit(f"[collect] {out_dir} has episodes but no perturb.json; refusing to mix settings.")
+    else:
+        save_json_atomic(resolved, guard_path)
+    print(f"[collect] perturbation {P.config_digest(resolved)}: {json.dumps(resolved, sort_keys=True)}",
+          flush=True)
+    if a.scenario != "clean" and pcfg.status != "frozen":
+        print("[collect] WARNING: perturbation settings are provisional (not recorded in "
+              "docs/decisions.md); do not use this data for G0-Mixed / G2.", flush=True)
+
     if len(done) >= a.n_episodes:
         return
 
@@ -291,8 +330,12 @@ def main():
         env.set_instruction(instruction=instr)
         torch.manual_seed(seed)
         model.reset()
+        pert = P.EpisodePerturber(a.scenario, pcfg, seed=seed, step_lim=env.step_lim, task=a.task)
+        cam_name = model.processor.camera_name
+        exec_by_chunk, pert_on_by_chunk = [], []
         n_render = 0
         while env.take_action_cnt < env.step_lim:
+            step = env.take_action_cnt
             need = len(model.action_queue) == 0
             if a.official_obs:
                 obs = env.get_obs()
@@ -304,16 +347,33 @@ def main():
                     print(f"[verify_obs] shape {ref.shape} mean|diff| {d.mean():.3f} max {d.max()}", flush=True)
                     verified = True
             n_render += int(need or a.official_obs)
-            model.cur_step = env.take_action_cnt
+            img_on = False
+            if cam_name in obs["observation"]:
+                cam_obs = dict(obs["observation"][cam_name])  # do not modify the env's own obs dict
+                cam_obs["rgb"], img_on = pert.image(cam_obs["rgb"], step)
+                obs = {**obs, "observation": {**obs["observation"], cam_name: cam_obs}}
+            model.cur_step = step
             action = model.step(obs, instr)
-            env.take_action(action, action_type='qpos')
+            if need:  # model.step() just predicted a new chunk from this image
+                exec_by_chunk.append([])
+                pert_on_by_chunk.append(img_on)
+            action_exec = pert.action(action, step)
+            exec_by_chunk[-1].append(np.asarray(action_exec, dtype=np.float32))
+            env.take_action(action_exec, action_type='qpos')
             if env.eval_success:
                 break
         succ = bool(env.eval_success)
+        assert len(exec_by_chunk) == len(model.records), (len(exec_by_chunk), len(model.records))
+        for rec, acts, on in zip(model.records, exec_by_chunk, pert_on_by_chunk):
+            act_exec = np.full((model.action_execution_horizon, P.ACTION_DIM), np.nan, dtype=np.float32)
+            act_exec[:len(acts)] = np.stack(acts)
+            rec["act_exec"] = act_exec
+            rec["pert_on"] = np.bool_(on)
         meta = {"task": a.task, "scenario": a.scenario, "seed": seed, "episode_index": n_valid,
                 "success": succ, "end_step": int(env.take_action_cnt), "step_lim": int(env.step_lim),
                 "instruction": str(instr), "n_chunks": len(model.records), "n_render": n_render,
-                "official_obs": a.official_obs, "wall_sec": round(time.time() - t_ep, 1)}
+                "official_obs": a.official_obs, "wall_sec": round(time.time() - t_ep, 1),
+                **pert.meta()}
         env.close_env(clear_cache=((n_valid + 1) % clear_cache_freq == 0))
         save_episode(os.path.join(out_dir, f"ep_{seed}.npz"), model.records, meta)
         with open(os.path.join(out_dir, "episodes.jsonl"), "a") as f:
