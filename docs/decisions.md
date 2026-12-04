@@ -5,6 +5,16 @@
 
 ## 已定案
 
+### 2026-12-04｜Shift / Onset / Mixed 的 perturbation 實作與強度
+- **image perturbation**（Shift、Onset、Mixed 共用）：套用在 head camera 渲染後的 RGB，順序為 色溫與亮度 → Gaussian blur → Gaussian noise；強度 L3 = 色溫 0.15（R × 1.15、B × 0.85）、亮度 × 0.7、blur sigma 1.5 px、noise std 0.04（滿刻度的比例）。整批固定，只有 Gaussian noise 逐張重新取樣。存檔的 `img`、`feat` 是模型實際看到的畫面。
+- **action noise**（只有 Mixed）：policy 輸出之後、送進模擬器之前，在 12 個手臂關節的目標角度加上每個 control step 獨立的 Gaussian noise，sigma = 0.01 rad；gripper 不加。
+- **Onset**：perturbation 在第 round(u × ref) 步開始，u ~ U(0.3, 0.7)，ref 為各任務 Clean 成功 episode 的 end_step 中位數：open_microwave 205、place_dual_shoes 218、stamp_seal 130（C 的 Clean 3 × 80）。第四個任務選定後補上。
+- **錄製**：錄 Shift / Onset / Mixed 前，先把同任務 Clean 的 `progress.json` 複製到新 scenario 的輸出資料夾，沿用 Clean 的 expert 預檢結果，seed 才會與 Clean 一致（預檢在 place_dual_shoes、open_microwave 上不是確定性的）。meta 的 `instruction` 每次執行都不同，不能用來配對。
+- **G0-Mixed 的 residual**：照 `docs/g0_mixed_criteria.md`，用錄製時存的 `pred_t1`（代入 policy 的 plan）。用 `act_exec`（實際執行的動作）重算的版本放在 offline replay，標為補充分析。
+- 理由：tuning（3 任務 × 20 episode，初步，只看成敗）中 Mixed L3 + 0.01 的合計 success rate 為 55%，Clean 為 73%；sigma 0.02 只剩 17%。`g0_mixed_criteria.md` 的前提條件（Mixed 比 Clean 低 ≥ 10 個百分點）仍以 C 機器上錄的 Mixed 實際檢查。已知限制：效果依任務而定，image perturbation 只明顯影響 stamp_seal。細節見 `wam-research/results/perturb_tuning_2026-12-04.md`。
+- 設定檔：`wam-research/collect/perturb_config.yaml`（status: frozen）。
+- 同意：成員 A、C（issue #1）；成員 B 尚未回覆。
+
 ### 2026-12-03｜G0 未通過：No-TTT 的 foresight residual 偵測不到失敗
 - 結果：Clean 3 任務 × 80 episode（75 個失敗），事先固定的主要指標 AUROC = 0.481（95% CI [0.400, 0.561]），未達 ≥ 0.65 且下界 > 0.5。診斷顯示不是 time window 或停滯型失敗造成；同一時間點成敗的 residual 幾乎相同。細節見 `wam-research/results/g0_2026-12-03.md`。
 - 依 proposal 4.7 節的 stop-loss rule，residual 不能作為這個模型上的失敗 signal。後續方向需全組決定（見待決定）。
@@ -52,15 +62,6 @@
 - 詳見 `wam-research/notes.md` 的階段 0 紀錄。
 
 ## 待決定
-- **Perturbation 的實作與強度**（提議者：成員 A，12/3 提出、12/4 補上強度；程式在分支 `a/perturbation`；**錄任何正式的 Shift / Onset / Mixed 資料前需全組確認**）：
-  - image perturbation：三種成分同時套用在 head camera 渲染後的 RGB，順序為 色溫與亮度 → Gaussian blur → Gaussian noise。整批錄製用同一組固定強度，只有 Gaussian noise 逐張重新取樣。存檔的 `img`、`feat` 與 residual 都是模型實際看到的（perturbation 後的）畫面。
-  - action noise（只有 Mixed）：policy 輸出動作之後、送進模擬器之前，在 12 個手臂關節的目標角度加上 Gaussian noise（單位 rad，每個 control step 獨立取樣）；gripper 不加。policy 自己的 plan 不變。
-  - **提議的強度**：image = L3（色溫 0.15、亮度 0.7、blur 1.5 px、noise 0.04）；action noise sigma = 0.01 rad。
-  - 依據（初步，3 任務 × 20 episode，A 的 RTX 4090，只看成敗）：合計 success rate Clean 73%、Shift L3 62%、Mixed L3 + 0.01 55%、Mixed L3 + 0.02 17%。Mixed L3 + 0.01 比 Clean 低 18 個百分點（`g0_mixed_criteria.md` 前提條件 2 要求 ≥ 10），成功與失敗數量接近。細節見 `wam-research/results/perturb_tuning_2026-12-04.md`。
-  - 需要全組知道的限制：(a) 效果依任務而定，image perturbation 只明顯影響 stamp_seal，open_microwave 在 L3 下完全不變；Shift 作為「benign shift」在各任務的強度並不一致。(b) sigma 在 0.01 與 0.02 之間有陡降，0.015 沒測。(c) A 的機器上 open_microwave 的 Clean 是 19/20，高於 C 的 66.3%，原因未查明，C 的機器上 Mixed 可能更低。
-- **錄製時 seed 要與 Clean 一致**（提議者：成員 A，12/4）：expert 預檢在 place_dual_shoes、open_microwave 上不是確定性的，重新預檢會選到不同的 seed（tuning 時 20 個只有 11–16 個與 Clean 相同）。提議錄 Shift / Onset / Mixed 前，先把同任務 Clean 的 `progress.json` 複製到新 scenario 的輸出資料夾，沿用 Clean 的預檢結果。另外 meta 裡的 `instruction` 每次執行都不同（RoboTwin 用沒有設 seed 的 Python `random`；LiLa-WAM 不讀指令，不影響模型），不能用來配對。
-- **Mixed 的 residual 要代入哪一份動作**（提議者：成員 A，12/3）：加了 action noise 之後，「實際執行的動作」與 policy 的 plan 不同。錄製檔現在多存 `act_exec`（每個 chunk 實際送進模擬器的 16 個動作）。offline replay 重算 t = 1 的預測時要代入 plan 還是 `act_exec`，需要 C 決定並在看 Mixed 資料前寫定；`g0_mixed_criteria.md` 的主要指標用的是錄製時存的 `pred_t1`，代入的是 plan。
-- **Onset 的時間基準**（提議者：成員 A，12/3）：「episode 的 30%–70%」需要一個參考長度。step limit 遠長於成功 episode 的實際長度，用它會讓許多成功 episode 在 perturbation 出現前就結束。提議用各任務 Clean 成功 episode 的 end_step 中位數（需要 C 從 Clean 的 `episodes.jsonl` 提供），填進 `perturb_config.yaml` 的 `onset.ref_steps`。
 - **Mixed 的錄製機器**（提議者：成員 C，12/3）：Clean（3 任務 × 80）已在 C 的機器上錄好。依「同一任務的所有 scenario 在同一台機器上錄製」的規則，G0-Mixed 與 G2 用的 Mixed 應在 C 的機器上錄（使用 A 的 perturbation code）；若改由 B 在 3090 錄，則 B 需在同一台機器重錄 Clean，G0-Mixed 的 success rate 比較也要改用 B 的 Clean。
 - **G0 未通過後的方向**（12/3，急）：(1) 依 stop-loss rule 轉為報告負面結果並分析原因；(2) exploratory 檢查其他 residual 彙整方式（例如 task region H 的平均、patch 最大值），必須標為 exploratory 結果；(3) 改用其他監控 signal 研究 TTT 對監控的影響；但 exploratory 檢查顯示 ActProbe-TCE 同樣是隨機水準，residual − novelty 的 0.61 也可能是 episode 長度造成的假象；(4) 在有明顯失敗事件的資料上重測（例如 Mixed 的 action noise 造成掉落或沒夾到），因為 Clean 的失敗多是「差一點就成功」（見 `wam-research/results/g0_2026-12-03.md`）。若採 (4)，decision criteria 已 pre-registered 於 `docs/g0_mixed_criteria.md`（12/3，成員 C 起草），看到 Mixed 資料前需 A、B 確認。A 的 perturbation code 與 B 的錄製是否繼續，取決於這個決定。
 - **G0、G2 的判定日期**（提議者：成員 C，11/28）：meow 資料遺失後需要重建環境與重錄，G0 仍以 12/1 為目標；G2 需要 A 的 perturbation code 與 Mixed 錄製，可能延到 12/2–12/3。若延後，12/8 凍結日是否不變需全組決定。
