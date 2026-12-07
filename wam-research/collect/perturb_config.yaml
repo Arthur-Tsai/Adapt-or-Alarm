@@ -31,9 +31,10 @@ action_noise: {sigma: 0.01, rho: 0.0, gripper_sigma: 0.0}
 
 # Onset: the image perturbation switches on at step round(u * ref), u ~ U(lo, hi).
 # ref = median end_step of the successful Clean episodes of the task (member C's 3 x 80 Clean
-# recording). Tasks not listed fall back to the task's step limit, which is much longer than a
+# recording; move_stapler_pad from member B's 1 x 80 Clean on B's RTX 3090, 2026-12-07).
+# Tasks not listed fall back to the task's step limit, which is much longer than a
 # successful episode, so add the fourth task here before recording its Onset.
 onset:
   lo: 0.3
   hi: 0.7
-  ref_steps: {open_microwave: 205, place_dual_shoes: 218, stamp_seal: 130}
+  ref_steps: {open_microwave: 205, place_dual_shoes: 218, stamp_seal: 130, move_stapler_pad: 144}
