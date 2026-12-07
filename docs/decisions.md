@@ -63,7 +63,10 @@
 
 ## 待決定
 - **Mixed 的錄製機器**（提議者：成員 C，12/3）：Clean（3 任務 × 80）已在 C 的機器上錄好。依「同一任務的所有 scenario 在同一台機器上錄製」的規則，G0-Mixed 與 G2 用的 Mixed 應在 C 的機器上錄（使用 A 的 perturbation code）；若改由 B 在 3090 錄，則 B 需在同一台機器重錄 Clean，G0-Mixed 的 success rate 比較也要改用 B 的 Clean。
+  - 12/7 狀態（#9）：A、B 同意在 C 的機器上錄前三個任務的 Mixed，沿用 C 的 Clean；待 C 確認。
+- **前三個任務的 Shift / Onset 錄製機器**（提議者：成員 B，12/7，#9）：依同機器規則應在 C 的機器上錄；A 傾向同意，並指出 Onset 在 onset 前與同 seed 的 Clean 完全相同這點只在同一台機器上驗證過。若 C 的機器排不進去，備案是改由 A 或 B 連 Clean 一起重錄整個任務。待 C 評估機器時間。
 - **G0 未通過後的方向**（12/3，急）：(1) 依 stop-loss rule 轉為報告負面結果並分析原因；(2) exploratory 檢查其他 residual 彙整方式（例如 task region H 的平均、patch 最大值），必須標為 exploratory 結果；(3) 改用其他監控 signal 研究 TTT 對監控的影響；但 exploratory 檢查顯示 ActProbe-TCE 同樣是隨機水準，residual − novelty 的 0.61 也可能是 episode 長度造成的假象；(4) 在有明顯失敗事件的資料上重測（例如 Mixed 的 action noise 造成掉落或沒夾到），因為 Clean 的失敗多是「差一點就成功」（見 `wam-research/results/g0_2026-12-03.md`）。若採 (4)，decision criteria 已 pre-registered 於 `docs/g0_mixed_criteria.md`（12/3，成員 C 起草），看到 Mixed 資料前需 A、B 確認。A 的 perturbation code 與 B 的錄製是否繼續，取決於這個決定。
+  - 12/7 狀態（#9）：A、B 同意採方向 (4)；同意在錄 Mixed 前修改 `g0_mixed_criteria.md`，加上 same-task（still-running）條件（定義見 #12）：pooled AUROC ≥ 0.65，且 same-task still-running 的 95% CI 下界 > 0.5。待 C 確認 `W_g` 後寫入。
 - **G0、G2 的判定日期**（提議者：成員 C，11/28）：meow 資料遺失後需要重建環境與重錄，G0 仍以 12/1 為目標；G2 需要 A 的 perturbation code 與 Mixed 錄製，可能延到 12/2–12/3。若延後，12/8 凍結日是否不變需全組決定。
 - **Residual 的意涵（助教提問）**：foresight 預測可能主要由畫面決定而非動作（LiLa-WAM 論文中換掉動作後相似度仍約 0.85）。提議加做「代入實際動作 vs. 隨機動作」的 residual 比較，量化動作資訊的貢獻。提議者：成員 C。
 - **停滯型失敗**：初步看 3 個 stamp_seal episode，失敗後機器人停住時，預測和「複製目前畫面」一樣好，residual 可能不升高。G0 會檢驗；若成立，需討論是否改用其他分數或接受此限制。
