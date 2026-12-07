@@ -13,7 +13,7 @@
 - **G0-Mixed 的 residual**：照 `docs/g0_mixed_criteria.md`，用錄製時存的 `pred_t1`（代入 policy 的 plan）。用 `act_exec`（實際執行的動作）重算的版本放在 offline replay，標為補充分析。
 - 理由：tuning（3 任務 × 20 episode，初步，只看成敗）中 Mixed L3 + 0.01 的合計 success rate 為 55%，Clean 為 73%；sigma 0.02 只剩 17%。`g0_mixed_criteria.md` 的前提條件（Mixed 比 Clean 低 ≥ 10 個百分點）仍以 C 機器上錄的 Mixed 實際檢查。已知限制：效果依任務而定，image perturbation 只明顯影響 stamp_seal。細節見 `wam-research/results/perturb_tuning_2026-12-04.md`。
 - 設定檔：`wam-research/collect/perturb_config.yaml`（status: frozen）。
-- 同意：成員 A、C（issue #1）；成員 B 尚未回覆。
+- 同意：成員 A、B、C（issue #1；B 於 12/7 回覆同意）。
 
 ### 2026-12-03｜G0 未通過：No-TTT 的 foresight residual 偵測不到失敗
 - 結果：Clean 3 任務 × 80 episode（75 個失敗），事先固定的主要指標 AUROC = 0.481（95% CI [0.400, 0.561]），未達 ≥ 0.65 且下界 > 0.5。診斷顯示不是 time window 或停滯型失敗造成；同一時間點成敗的 residual 幾乎相同。細節見 `wam-research/results/g0_2026-12-03.md`。
