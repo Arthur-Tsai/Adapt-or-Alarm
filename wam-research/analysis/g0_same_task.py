@@ -37,7 +37,8 @@ import numpy as np
 
 from g0 import W as G0_WINDOW, auroc, cos
 
-DEFAULT_WINDOWS = {"open_microwave": 10, "place_dual_shoes": 11, "stamp_seal": 6}
+DEFAULT_WINDOWS = {"open_microwave": 10, "place_dual_shoes": 11, "stamp_seal": 6,
+                   "move_stapler_pad": 7}  # Q1 = 135, member B's 1 x 80 Clean (2026-12-07)
 
 
 def episode_residuals(path):
