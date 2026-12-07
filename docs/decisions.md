@@ -13,7 +13,7 @@
 - **G0-Mixed 的 residual**：照 `docs/g0_mixed_criteria.md`，用錄製時存的 `pred_t1`（代入 policy 的 plan）。用 `act_exec`（實際執行的動作）重算的版本放在 offline replay，標為補充分析。
 - 理由：tuning（3 任務 × 20 episode，初步，只看成敗）中 Mixed L3 + 0.01 的合計 success rate 為 55%，Clean 為 73%；sigma 0.02 只剩 17%。`g0_mixed_criteria.md` 的前提條件（Mixed 比 Clean 低 ≥ 10 個百分點）仍以 C 機器上錄的 Mixed 實際檢查。已知限制：效果依任務而定，image perturbation 只明顯影響 stamp_seal。細節見 `wam-research/results/perturb_tuning_2026-12-04.md`。
 - 設定檔：`wam-research/collect/perturb_config.yaml`（status: frozen）。
-- 同意：成員 A、C（issue #1）；成員 B 尚未回覆。
+- 同意：成員 A、B、C（issue #1；B 於 12/7 回覆同意）。
 
 ### 2026-12-03｜G0 未通過：No-TTT 的 foresight residual 偵測不到失敗
 - 結果：Clean 3 任務 × 80 episode（75 個失敗），事先固定的主要指標 AUROC = 0.481（95% CI [0.400, 0.561]），未達 ≥ 0.65 且下界 > 0.5。診斷顯示不是 time window 或停滯型失敗造成；同一時間點成敗的 residual 幾乎相同。細節見 `wam-research/results/g0_2026-12-03.md`。
@@ -67,7 +67,11 @@
 - **G0、G2 的判定日期**（提議者：成員 C，11/28）：meow 資料遺失後需要重建環境與重錄，G0 仍以 12/1 為目標；G2 需要 A 的 perturbation code 與 Mixed 錄製，可能延到 12/2–12/3。若延後，12/8 凍結日是否不變需全組決定。
 - **Residual 的意涵（助教提問）**：foresight 預測可能主要由畫面決定而非動作（LiLa-WAM 論文中換掉動作後相似度仍約 0.85）。提議加做「代入實際動作 vs. 隨機動作」的 residual 比較，量化動作資訊的貢獻。提議者：成員 C。
 - **停滯型失敗**：初步看 3 個 stamp_seal episode，失敗後機器人停住時，預測和「複製目前畫面」一樣好，residual 可能不升高。G0 會檢驗；若成立，需討論是否改用其他分數或接受此限制。
-- **第四個任務**：place_a2b_left 或 move_stapler_pad，先錄 20 個 episode 確認 Clean success rate 在 50–80%。
+- **第四個任務：move_stapler_pad**（提議者：成員 B，12/7；**A、B 同意，待 C 確認**，見 #3）
+  - 選擇依據：各 20 個 episode（初步），place_a2b_left 16/20、move_stapler_pad 11/20，都在 50–80% 內；選失敗較多的 move_stapler_pad。挑選只看成敗。
+  - 依同機器規則，4 個 scenario 都由 B 在自己的 RTX 3090（driver 595.71.05）上錄，各 80 個 episode，seed 與 Clean 相同：Clean 65.0%、Shift 51.2%、Onset 63.8%、Mixed 45.0%。Mixed 比 Clean 低 20 個百分點，滿足 `g0_mixed_criteria.md` 第 3 節的前提條件。
+  - 由 B 的 Clean 算出：Onset `ref_steps` = 144（成功 episode 的 end_step 中位數，IQR 135–148，已加進 `perturb_config.yaml`）；G0-Mixed same-task 指標的 `W_g` = min(11, ceil(135 / 16) − 2) = 7。
+  - 錄製時只看成敗、end_step 與 onset 時間點；**在 G0-Mixed 的判定標準定案前，不計算任何 residual 或 AUROC**。若 C 不同意，這批資料不使用。
 - **LeWorldModel 的 TTT 更新範圍**（原提議者：成員 C；12/4 成員 A 依程式碼補充）：提議 TTT 只更新 predictor 與 `pred_proj`（共 1,158 萬個參數），凍結 encoder、projector、action encoder。理由：訓練 loss 沒有 EMA target 也沒有 stop-gradient，更新 encoder 會同時移動預測目標、goal embedding 與 planner 的 cost；encoder 凍結時 SIGReg 的梯度為 0，TTT loss 只剩預測誤差。待定的細節：`pred_proj` 的 BatchNorm 需維持 eval mode（TTT 的 batch 只有 1–3 個 token）；predictor 的 dropout 0.1 在 TTT 時開或關；是否納入 action encoder。
 - **LeWorldModel 的 residual 與評測設定**（提議者：成員 A，12/4；程式在分支 `a/lewm`，說明見 `wam-research/lewm/README.md`）：
   - residual 定義：以 5 個環境步的 action block 為一步，比較 predictor 用實際執行的動作預測的下一個 embedding 與 encoder 對實際觀測算出的 embedding（192 維）；MSE（訓練 loss 的距離）與 1 − cos 都有存，兩者相關 0.95–0.99。
