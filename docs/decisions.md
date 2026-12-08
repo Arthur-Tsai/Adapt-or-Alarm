@@ -5,6 +5,13 @@
 
 ## 已定案
 
+### 2026-12-08｜G0-Mixed 未通過：轉為方向 (1)，報告負面結果
+- 結果：Mixed 4 任務 × 80 episode（179 個失敗），pooled 主要指標 AUROC = 0.609（95% CI [0.545, 0.670]），未達 ≥ 0.65；same-task、still-running AUROC = 0.580（[0.514, 0.648]），下界 > 0.5。兩項須同時成立，**判定未通過**。前提條件滿足（Mixed 44.1%，比 Clean 65.9% 低 21.8 點）。
+- 依 `g0_mixed_criteria.md` 第 6 節：ActProbe 式 TCE 為 0.548（未達 0.65），屬「未通過，TCE 也未達 0.65」→ 轉為方向 (1)：報告 residual 不是這個模型上可靠失敗 signal 的負面結果，並說明監控本身的困難。不換題。
+- 值得在報告中分析的觀察（exploratory）：residual 在 Mixed 上比 Clean 有部分訊號（0.481 → 0.609），各任務差異大（stamp_seal 0.73、place_dual_shoes 0.54）；max_t1 − novelty 為 0.755，但尚未排除 episode 長度的影響。
+- 細節：`wam-research/results/g0_mixed_2026-12-08.md`。判定者：成員 C。
+- 負面結果報告的範圍、A–D 比較是否保留部分、時程與分工，見待決定區。
+
 ### 2026-12-08｜第四個任務為 move_stapler_pad，4 個 scenario 由 B 在 RTX 3090 上錄
 - 選擇依據：各 20 個 episode（初步），place_a2b_left 16/20、move_stapler_pad 11/20，都在 50–80% 內；選失敗較多的 move_stapler_pad。挑選只看成敗。
 - 依同機器規則，4 個 scenario 都由 B 在自己的 RTX 3090（driver 595.71.05）上錄，各 80 個 episode，seed 與 Clean 相同：Clean 65.0%、Shift 51.2%、Onset 63.8%、Mixed 45.0%（1 個 seed，初步）。Mixed 比 Clean 低 20 個百分點。
@@ -82,6 +89,7 @@
 - 詳見 `wam-research/notes.md` 的階段 0 紀錄。
 
 ## 待決定
+- **G0-Mixed 未通過後的報告範圍與時程**（提議者：成員 C，12/8，急）：依方向 (1) 撰寫負面結果報告。待決定：(a) A–D 的比較是否全部停止，或保留部分作為「residual 訊號弱時各原則的行為」的補充；(b) 要補做哪些分析支撐負面結果（第 5 節的其他項目、max_t1 − novelty 的長度檢查、各任務差異的原因）；(c) 12/14、12/18 前的分工；(d) 前三個任務的 Shift / Onset 是否還要錄。
 - **G0、G2 的判定日期**（提議者：成員 C，11/28）：meow 資料遺失後需要重建環境與重錄，G0 仍以 12/1 為目標；G2 需要 A 的 perturbation code 與 Mixed 錄製，可能延到 12/2–12/3。若延後，12/8 凍結日是否不變需全組決定。
 - **Residual 的意涵（助教提問）**：foresight 預測可能主要由畫面決定而非動作（LiLa-WAM 論文中換掉動作後相似度仍約 0.85）。提議加做「代入實際動作 vs. 隨機動作」的 residual 比較，量化動作資訊的貢獻。提議者：成員 C。
 - **停滯型失敗**：初步看 3 個 stamp_seal episode，失敗後機器人停住時，預測和「複製目前畫面」一樣好，residual 可能不升高。G0 會檢驗；若成立，需討論是否改用其他分數或接受此限制。

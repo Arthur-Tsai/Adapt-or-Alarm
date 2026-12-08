@@ -16,6 +16,13 @@
 4. 每天把 Clean 特徵檔備份到第二個地方。
 
 ## 紀錄
+### 2026-12-08｜Mixed 錄製完成；G0-Mixed 判定未通過
+- 前三個任務的 Mixed 各 80 個（凍結設定，seed 與 Clean 相同，無 OIDN 錯誤）：38 / 37 / 30 成功；move_stapler_pad Clean 46/80、Mixed 36/80，`W_g` 為 7。
+- G0-Mixed（4 任務 × 80，179 個失敗）：pooled 0.609 [0.545, 0.670] 未達 0.65；same-task still-running 0.580 [0.514, 0.648] 通過；TCE 0.548。**判定未通過**，依第 6 節轉為方向 (1)。細節見 `wam-research/results/g0_mixed_2026-12-08.md`。
+- exploratory：max_t1 − novelty 0.755，待做 episode 長度檢查。
+- review 並合併 PR #12（A 的 same-task 指標）、#14、#15（B 的重現與第四個任務；解掉 decisions.md 衝突）。
+- 下一步：在 #9 公布結果，討論負面結果報告的範圍與分工；補做第 5 節的其他項目與長度檢查。
+
 ### 2026-12-08｜修訂 G0-Mixed 判定標準；核對 W_g；開始錄前三個任務的 Mixed
 - 依 #9 的共識，修訂 `g0_mixed_criteria.md`（PR #16）：pooled 與 same-task still-running 兩項都要通過；方向 (4) 與錄製機器移到已定案區。
 - 用 Clean 原始資料核對 Q1 與 W_g，數字不變（10 / 11 / 6），記於 `decisions.md`。
