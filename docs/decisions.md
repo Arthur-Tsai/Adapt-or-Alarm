@@ -5,10 +5,30 @@
 
 ## 已定案
 
+### 2026-12-08｜第四個任務為 move_stapler_pad，4 個 scenario 由 B 在 RTX 3090 上錄
+- 選擇依據：各 20 個 episode（初步），place_a2b_left 16/20、move_stapler_pad 11/20，都在 50–80% 內；選失敗較多的 move_stapler_pad。挑選只看成敗。
+- 依同機器規則，4 個 scenario 都由 B 在自己的 RTX 3090（driver 595.71.05）上錄，各 80 個 episode，seed 與 Clean 相同：Clean 65.0%、Shift 51.2%、Onset 63.8%、Mixed 45.0%（1 個 seed，初步）。Mixed 比 Clean 低 20 個百分點。
+- 由 B 的 Clean 算出：Onset `ref_steps` = 144（成功 episode 的 end_step 中位數，IQR 135–148，已加進 `perturb_config.yaml`）；G0-Mixed same-task 指標的 `W_g` = min(11, ceil(135 / 16) − 2) = 7。
+- 錄製時只看成敗、end_step 與 onset 時間點；G0-Mixed 判定前不計算任何 residual 或 AUROC。
+- 同意：A、B（#3，12/7）、C（12/8，PR #15）。
+
+### 2026-12-08｜G0-Mixed 的 W_g 以原始資料核對，數字不變
+- 依 `docs/g0_mixed_criteria.md` 第 4.1 節，用 C 的 Clean 原始 `episodes.jsonl` 重算成功 episode end_step 的下四分位數。numpy 的 linear、lower、higher、nearest、midpoint 等算法與原本的簡單分位法結果一致或只差不到 1 步：open_microwave 189、place_dual_shoes 207–208、stamp_seal 127。
+- 對應的 W_g 在所有算法下都與登錄值相同：open_microwave 10、place_dual_shoes 11、stamp_seal 6（move_stapler_pad 7 由 B 的 Clean 算出）。**W_g 不變。**
+- 核對時尚未對任何 Mixed 資料計算 residual 或 AUROC；前三個任務的 Mixed 於 12/8 10:02 開始錄製。
+- 記錄者：成員 C
+
+### 2026-12-08｜G0 未通過後採方向 (4)：在 Mixed 上重測，並修訂判定標準
+- **方向**：在有明顯失敗事件的 Mixed 上重測 G0（G0-Mixed）。通過則縮小範圍（residual 監控執行層面出錯的失敗）繼續 A–D 比較，並在報告中說明失敗由 action noise 人為產生；未通過則轉為報告負面結果。不換題。
+- **判定標準修訂**（`docs/g0_mixed_criteria.md` 第 4、8 節）：通過需同時滿足 pooled 主要指標（AUROC ≥ 0.65 且 CI 下界 > 0.5）與 **same-task、still-running AUROC 的 95% CI 下界 > 0.5**。W_g：open_microwave 10、place_dual_shoes 11、stamp_seal 6、move_stapler_pad 7。程式為 A 的 `analysis/g0_same_task.py`（PR #12）。
+- 理由：Mixed 下各任務失敗率差異大，pooled AUROC 可能只靠任務差異（task prior）或 episode 長度（clock confound）就通過。修訂時尚未對任何 Mixed 資料計算 residual 或 AUROC。
+- **錄製機器**：同一任務的所有 scenario 在同一台機器上錄。前三個任務的 Mixed（以及 Shift / Onset）在 C 的機器上錄，沿用 C 的 Clean；第四個任務的四個 scenario 由 B 在 RTX 3090 上錄。
+- 同意：A、B、C（issue #9）。
+
 ### 2026-12-04｜Shift / Onset / Mixed 的 perturbation 實作與強度
 - **image perturbation**（Shift、Onset、Mixed 共用）：套用在 head camera 渲染後的 RGB，順序為 色溫與亮度 → Gaussian blur → Gaussian noise；強度 L3 = 色溫 0.15（R × 1.15、B × 0.85）、亮度 × 0.7、blur sigma 1.5 px、noise std 0.04（滿刻度的比例）。整批固定，只有 Gaussian noise 逐張重新取樣。存檔的 `img`、`feat` 是模型實際看到的畫面。
 - **action noise**（只有 Mixed）：policy 輸出之後、送進模擬器之前，在 12 個手臂關節的目標角度加上每個 control step 獨立的 Gaussian noise，sigma = 0.01 rad；gripper 不加。
-- **Onset**：perturbation 在第 round(u × ref) 步開始，u ~ U(0.3, 0.7)，ref 為各任務 Clean 成功 episode 的 end_step 中位數：open_microwave 205、place_dual_shoes 218、stamp_seal 130（C 的 Clean 3 × 80）。第四個任務選定後補上。
+- **Onset**：perturbation 在第 round(u × ref) 步開始，u ~ U(0.3, 0.7)，ref 為各任務 Clean 成功 episode 的 end_step 中位數：open_microwave 205、place_dual_shoes 218、stamp_seal 130（C 的 Clean 3 × 80）；move_stapler_pad 144（B 的 Clean 1 × 80，12/7 補上）。
 - **錄製**：錄 Shift / Onset / Mixed 前，先把同任務 Clean 的 `progress.json` 複製到新 scenario 的輸出資料夾，沿用 Clean 的 expert 預檢結果，seed 才會與 Clean 一致（預檢在 place_dual_shoes、open_microwave 上不是確定性的）。meta 的 `instruction` 每次執行都不同，不能用來配對。
 - **G0-Mixed 的 residual**：照 `docs/g0_mixed_criteria.md`，用錄製時存的 `pred_t1`（代入 policy 的 plan）。用 `act_exec`（實際執行的動作）重算的版本放在 offline replay，標為補充分析。
 - 理由：tuning（3 任務 × 20 episode，初步，只看成敗）中 Mixed L3 + 0.01 的合計 success rate 為 55%，Clean 為 73%；sigma 0.02 只剩 17%。`g0_mixed_criteria.md` 的前提條件（Mixed 比 Clean 低 ≥ 10 個百分點）仍以 C 機器上錄的 Mixed 實際檢查。已知限制：效果依任務而定，image perturbation 只明顯影響 stamp_seal。細節見 `wam-research/results/perturb_tuning_2026-12-04.md`。
@@ -62,19 +82,9 @@
 - 詳見 `wam-research/notes.md` 的階段 0 紀錄。
 
 ## 待決定
-- **Mixed 的錄製機器**（提議者：成員 C，12/3）：Clean（3 任務 × 80）已在 C 的機器上錄好。依「同一任務的所有 scenario 在同一台機器上錄製」的規則，G0-Mixed 與 G2 用的 Mixed 應在 C 的機器上錄（使用 A 的 perturbation code）；若改由 B 在 3090 錄，則 B 需在同一台機器重錄 Clean，G0-Mixed 的 success rate 比較也要改用 B 的 Clean。
-  - 12/7 狀態（#9）：A、B 同意在 C 的機器上錄前三個任務的 Mixed，沿用 C 的 Clean；待 C 確認。
-- **前三個任務的 Shift / Onset 錄製機器**（提議者：成員 B，12/7，#9）：依同機器規則應在 C 的機器上錄；A 傾向同意，並指出 Onset 在 onset 前與同 seed 的 Clean 完全相同這點只在同一台機器上驗證過。若 C 的機器排不進去，備案是改由 A 或 B 連 Clean 一起重錄整個任務。待 C 評估機器時間。
-- **G0 未通過後的方向**（12/3，急）：(1) 依 stop-loss rule 轉為報告負面結果並分析原因；(2) exploratory 檢查其他 residual 彙整方式（例如 task region H 的平均、patch 最大值），必須標為 exploratory 結果；(3) 改用其他監控 signal 研究 TTT 對監控的影響；但 exploratory 檢查顯示 ActProbe-TCE 同樣是隨機水準，residual − novelty 的 0.61 也可能是 episode 長度造成的假象；(4) 在有明顯失敗事件的資料上重測（例如 Mixed 的 action noise 造成掉落或沒夾到），因為 Clean 的失敗多是「差一點就成功」（見 `wam-research/results/g0_2026-12-03.md`）。若採 (4)，decision criteria 已 pre-registered 於 `docs/g0_mixed_criteria.md`（12/3，成員 C 起草），看到 Mixed 資料前需 A、B 確認。A 的 perturbation code 與 B 的錄製是否繼續，取決於這個決定。
-  - 12/7 狀態（#9）：A、B 同意採方向 (4)；同意在錄 Mixed 前修改 `g0_mixed_criteria.md`，加上 same-task（still-running）條件（定義見 #12）：pooled AUROC ≥ 0.65，且 same-task still-running 的 95% CI 下界 > 0.5。待 C 確認 `W_g` 後寫入。
 - **G0、G2 的判定日期**（提議者：成員 C，11/28）：meow 資料遺失後需要重建環境與重錄，G0 仍以 12/1 為目標；G2 需要 A 的 perturbation code 與 Mixed 錄製，可能延到 12/2–12/3。若延後，12/8 凍結日是否不變需全組決定。
 - **Residual 的意涵（助教提問）**：foresight 預測可能主要由畫面決定而非動作（LiLa-WAM 論文中換掉動作後相似度仍約 0.85）。提議加做「代入實際動作 vs. 隨機動作」的 residual 比較，量化動作資訊的貢獻。提議者：成員 C。
 - **停滯型失敗**：初步看 3 個 stamp_seal episode，失敗後機器人停住時，預測和「複製目前畫面」一樣好，residual 可能不升高。G0 會檢驗；若成立，需討論是否改用其他分數或接受此限制。
-- **第四個任務：move_stapler_pad**（提議者：成員 B，12/7；**A、B 同意，待 C 確認**，見 #3）
-  - 選擇依據：各 20 個 episode（初步），place_a2b_left 16/20、move_stapler_pad 11/20，都在 50–80% 內；選失敗較多的 move_stapler_pad。挑選只看成敗。
-  - 依同機器規則，4 個 scenario 都由 B 在自己的 RTX 3090（driver 595.71.05）上錄，各 80 個 episode，seed 與 Clean 相同：Clean 65.0%、Shift 51.2%、Onset 63.8%、Mixed 45.0%。Mixed 比 Clean 低 20 個百分點，滿足 `g0_mixed_criteria.md` 第 3 節的前提條件。
-  - 由 B 的 Clean 算出：Onset `ref_steps` = 144（成功 episode 的 end_step 中位數，IQR 135–148，已加進 `perturb_config.yaml`）；G0-Mixed same-task 指標的 `W_g` = min(11, ceil(135 / 16) − 2) = 7。
-  - 錄製時只看成敗、end_step 與 onset 時間點；**在 G0-Mixed 的判定標準定案前，不計算任何 residual 或 AUROC**。若 C 不同意，這批資料不使用。
 - **LeWorldModel 的 TTT 更新範圍**（原提議者：成員 C；12/4 成員 A 依程式碼補充）：提議 TTT 只更新 predictor 與 `pred_proj`（共 1,158 萬個參數），凍結 encoder、projector、action encoder。理由：訓練 loss 沒有 EMA target 也沒有 stop-gradient，更新 encoder 會同時移動預測目標、goal embedding 與 planner 的 cost；encoder 凍結時 SIGReg 的梯度為 0，TTT loss 只剩預測誤差。待定的細節：`pred_proj` 的 BatchNorm 需維持 eval mode（TTT 的 batch 只有 1–3 個 token）；predictor 的 dropout 0.1 在 TTT 時開或關；是否納入 action encoder。
 - **LeWorldModel 的 residual 與評測設定**（提議者：成員 A，12/4；程式在分支 `a/lewm`，說明見 `wam-research/lewm/README.md`）：
   - residual 定義：以 5 個環境步的 action block 為一步，比較 predictor 用實際執行的動作預測的下一個 embedding 與 encoder 對實際觀測算出的 embedding（192 維）；MSE（訓練 loss 的距離）與 1 − cos 都有存，兩者相關 0.95–0.99。

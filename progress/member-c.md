@@ -16,6 +16,12 @@
 4. 每天把 Clean 特徵檔備份到第二個地方。
 
 ## 紀錄
+### 2026-12-08｜修訂 G0-Mixed 判定標準；核對 W_g；開始錄前三個任務的 Mixed
+- 依 #9 的共識，修訂 `g0_mixed_criteria.md`（PR #16）：pooled 與 same-task still-running 兩項都要通過；方向 (4) 與錄製機器移到已定案區。
+- 用 Clean 原始資料核對 Q1 與 W_g，數字不變（10 / 11 / 6），記於 `decisions.md`。
+- 12/8 10:02 起在 C 的機器上錄前三個任務的 Mixed（凍結設定 L3 + σ0.01，各 80 個，沿用 Clean 的 `progress.json`）。錄完後與 B 的 move_stapler_pad Mixed 一起判定 G0-Mixed。
+- 回覆 B（#3、#4）：同意第四個任務與 #4 範圍調整；請 B 接手 #7 的 replay 框架（先用 Clean 測通）。提出 Claude 自主權規則（PR #17，待三人同意）。
+
 ### 2026-12-03｜Clean 重錄完成；G0 未通過；pre-registered G0-Mixed decision criteria
 - Clean：3 任務 × 80 episode（畫面已經過 denoising），success rate place_dual_shoes 62.5%、stamp_seal 77.5%、open_microwave 66.3%（論文 60 / 72 / 66），共 75 個失敗。資料在 C 的機器上（約 14 GB，不 commit）。
 - G0：主要指標 AUROC 0.481 [0.400, 0.561]，未通過。exploratory 檢查：空間彙整（含原則 D 的 H 區）與 ActProbe 式 TCE / ACM 都在隨機水準；失敗多是「差一點就成功」。細節見 `wam-research/results/g0_2026-12-03.md`。
