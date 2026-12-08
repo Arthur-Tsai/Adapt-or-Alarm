@@ -27,6 +27,12 @@ same-task AUROC without the still-running filter.
 Default windows: W_g = min(11, ceil(Q1_g / 16) - 2), Q1_g = lower quartile of end_step over the
 successful Clean episodes of task g (189 / 207 / 127 for open_microwave / place_dual_shoes /
 stamp_seal), i.e. at least three quarters of the Clean successes are still running.
+
+--score (exploratory, added 2026-12-08 after G0-Mixed was judged): the same evaluation for the
+secondary scores of g0.py (mean_t1, max_last, max_novelty, max_t1_minus_nov), each aggregated over
+the same fixed W_g chunks. Use it to check whether a pooled number survives equal windows, e.g.
+max_t1_minus_nov, which takes a maximum and therefore grows with episode length under g0.py's
+window. Only max_t1 is part of the registered G0-Mixed decision; the default output is unchanged.
 """
 import argparse
 import glob
@@ -50,6 +56,31 @@ def episode_residuals(path):
     if n < 3:
         return m, np.zeros(0, np.float32)
     return m, 1 - cos(d["pred_t1"][:n - 2], feat[2:]).mean(-1)
+
+
+def episode_series(path):
+    """(meta, series): per-chunk arrays over k = 0..n-3, defined exactly as in g0.py.
+    r = residual of pred_t1, rl = residual of pred_last, nov = 1 - cos(feat[k], feat[k+2])."""
+    d = np.load(path)
+    m = json.loads(str(d["meta"]))
+    feat = d["feat"]
+    n = len(feat)
+    if n < 3:
+        return m, None
+    return m, {"r": 1 - cos(d["pred_t1"][:n - 2], feat[2:]).mean(-1),
+               "rl": 1 - cos(d["pred_last"][:n - 2], feat[2:]).mean(-1),
+               "nov": 1 - cos(feat[:n - 2], feat[2:]).mean(-1)}
+
+
+# name -> (per-chunk series of an episode row, aggregation over the window); names follow g0.py
+SCORES = {
+    "max_t1": (lambda e: e["r"], np.max),
+    "mean_t1": (lambda e: e["r"], np.mean),
+    "max_last": (lambda e: e["rl"], np.max),
+    "max_novelty": (lambda e: e["nov"], np.max),
+    "max_t1_minus_nov": (lambda e: e["r"] - e["nov"], np.max),
+}
+REGISTERED = "max_t1"  # the only score in the G0-Mixed decision
 
 
 def u_pairs(score, fail, weight=None):
@@ -100,8 +131,11 @@ def parse_windows(text):
     return out
 
 
-def analyse(rows, windows):
-    """rows: dicts with task, fail, r (residual array). Returns the report lines and a result dict."""
+def analyse(rows, windows, score_name=REGISTERED):
+    """rows: dicts with task, fail, r (residual array; rl and nov too for the other scores).
+    Returns the report lines and a result dict."""
+    get, agg = SCORES[score_name]
+    series = [np.asarray(get(r), float) for r in rows]
     task = np.array([r["task"] for r in rows])
     fail = np.array([r["fail"] for r in rows], bool)
     missing = sorted(set(task) - set(windows))
@@ -110,13 +144,15 @@ def analyse(rows, windows):
     lines = [f"{len(rows)} episodes, {int(fail.sum())} failures, tasks={sorted(set(task))}"]
 
     # ---- reference: pooled primary metric, exactly as g0.py
-    primary = np.array([r["r"][:min(G0_WINDOW, len(r["r"]))].max() for r in rows])
+    primary = np.array([agg(s[:min(G0_WINDOW, len(s))]) for s in series])
     _, pooled_pairs = u_pairs(primary, fail)
     _, same_pairs = within_task(primary, fail, task)
     rate = {t: fail[task == t].mean() for t in np.unique(task)}
     prior = np.array([rate[t] for t in task])
+    head = ("reference  pooled primary (g0.py max_t1)      " if score_name == REGISTERED
+            else f"reference  pooled, g0.py window ({score_name})")
     lines += [
-        f"reference  pooled primary (g0.py max_t1)       AUROC={auroc(fail, primary):.3f}",
+        f"{head} AUROC={auroc(fail, primary):.3f}",
         f"reference  pairs comparing different tasks     {100 * (1 - same_pairs / pooled_pairs):.1f}% of {int(pooled_pairs)}",
         f"reference  pooled task-prior lookup (in-sample) AUROC={auroc(fail, prior):.3f}",
         f"reference  same-task, g0.py window, all episodes AUROC={within_task(primary, fail, task)[0]:.3f}",
@@ -124,8 +160,8 @@ def analyse(rows, windows):
 
     # ---- the metric: same task, still running
     w_ep = np.array([windows[t] for t in task])
-    keep = np.array([len(r["r"]) >= w for r, w in zip(rows, w_ep)])
-    score = np.array([r["r"][:w].max() if k else np.nan for r, w, k in zip(rows, w_ep, keep)])
+    keep = np.array([len(s) >= w for s, w in zip(series, w_ep)])
+    score = np.array([agg(s[:w]) if k else np.nan for s, w, k in zip(series, w_ep, keep)])
     for t in np.unique(task):
         m = (task == t) & keep
         lines.append(f"  {t}: W={windows[t]}  still running {int(m.sum())}/{int((task == t).sum())} "
@@ -135,7 +171,10 @@ def analyse(rows, windows):
     lo, hi, n_ok = boot_within(score, fail, task, keep)
     lines.append(f"SAME-TASK STILL-RUNNING  AUROC={value:.3f}  95%CI=[{lo:.3f},{hi:.3f}]  "
                  f"pairs={int(pairs)}  ({n_ok} resamples)")
-    lines.append(f"same-task condition: {'MET' if lo > 0.5 else 'NOT MET'} (needs CI lower bound > 0.5)")
+    if score_name == REGISTERED:
+        lines.append(f"same-task condition: {'MET' if lo > 0.5 else 'NOT MET'} (needs CI lower bound > 0.5)")
+    else:
+        lines.append(f"exploratory score {score_name}: not part of the G0-Mixed decision")
     return lines, {"auroc": value, "ci": (lo, hi), "pairs": pairs, "pooled_primary": float(auroc(fail, primary))}
 
 
@@ -143,14 +182,21 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", required=True, help="scenario directory holding <task>/ep_*.npz")
     ap.add_argument("--windows", default="", help="override W per task, e.g. stamp_seal=6,open_microwave=10")
+    ap.add_argument("--score", default=REGISTERED, choices=list(SCORES) + ["all"],
+                    help="score to evaluate; anything but max_t1 is exploratory (all = every score in turn)")
     ap.add_argument("--out", default=None)
     a = ap.parse_args()
     rows = []
     for f in sorted(glob.glob(os.path.join(a.root, "*", "ep_*.npz"))):
-        m, r = episode_residuals(f)
-        if len(r):
-            rows.append({"task": m["task"], "seed": m["seed"], "fail": not m["success"], "r": r})
-    lines, _ = analyse(rows, parse_windows(a.windows))
+        m, s = episode_series(f)
+        if s is not None:
+            rows.append({"task": m["task"], "seed": m["seed"], "fail": not m["success"], **s})
+    windows = parse_windows(a.windows)
+    lines = []
+    for name in (list(SCORES) if a.score == "all" else [a.score]):
+        if a.score == "all":
+            lines.append(f"===== score: {name}")
+        lines += analyse(rows, windows, name)[0]
     print("\n".join(lines))
     if a.out:
         with open(a.out, "w") as f:
