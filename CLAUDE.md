@@ -33,7 +33,7 @@ Reference point：No-TTT（只監控）、Naive-TTT（不加區分地兩者都�
 - **任務**：place_dual_shoes、stamp_seal、open_microwave，第四個從 place_a2b_left、move_stapler_pad 中選。
 - **Stop-loss gates**：G0 = No-TTT 在 Clean 的 failure detection AUROC ≥ 0.65；
   G2 = Mixed 中 Naive-TTT 的 AUROC 比 No-TTT 低 ≥ 0.05 且 95% CI 不含 0。
-  **G0（Clean）已於 12/3 判定未通過**（AUROC 0.481）；在 Mixed 上重測的 decision criteria 見 `docs/g0_mixed_criteria.md`（待全組確認）。
+  **G0（Clean）已於 12/3 判定未通過**（AUROC 0.481）；在 Mixed 上重測的 decision criteria 見 `docs/g0_mixed_criteria.md`（12/8 定案：pooled 與 same-task still-running 兩項都要通過）。
 
 ## 時程（2026/11/27–12/18）
 原定 12/1 判定 G0、G2（G0 已於 12/3 判定未通過；G0-Mixed 與 G2 待 Mixed 資料，目標 12/6）→ 12/8 凍結所有規則與超參數（只用 validation split）→ 12/14 結束所有實驗 → 12/18 報告與簡報完成。
