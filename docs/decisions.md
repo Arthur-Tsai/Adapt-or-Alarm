@@ -5,6 +5,12 @@
 
 ## 已定案
 
+### 2026-12-08｜G0-Mixed 的 W_g 以原始資料核對，數字不變
+- 依 `docs/g0_mixed_criteria.md` 第 4.1 節，用 C 的 Clean 原始 `episodes.jsonl` 重算成功 episode end_step 的下四分位數。numpy 的 linear、lower、higher、nearest、midpoint 等算法與原本的簡單分位法結果一致或只差不到 1 步：open_microwave 189、place_dual_shoes 207–208、stamp_seal 127。
+- 對應的 W_g 在所有算法下都與登錄值相同：open_microwave 10、place_dual_shoes 11、stamp_seal 6（move_stapler_pad 7 由 B 的 Clean 算出）。**W_g 不變。**
+- 核對時尚未對任何 Mixed 資料計算 residual 或 AUROC；前三個任務的 Mixed 於 12/8 10:02 開始錄製。
+- 記錄者：成員 C
+
 ### 2026-12-08｜G0 未通過後採方向 (4)：在 Mixed 上重測，並修訂判定標準
 - **方向**：在有明顯失敗事件的 Mixed 上重測 G0（G0-Mixed）。通過則縮小範圍（residual 監控執行層面出錯的失敗）繼續 A–D 比較，並在報告中說明失敗由 action noise 人為產生；未通過則轉為報告負面結果。不換題。
 - **判定標準修訂**（`docs/g0_mixed_criteria.md` 第 4、8 節）：通過需同時滿足 pooled 主要指標（AUROC ≥ 0.65 且 CI 下界 > 0.5）與 **same-task、still-running AUROC 的 95% CI 下界 > 0.5**。W_g：open_microwave 10、place_dual_shoes 11、stamp_seal 6、move_stapler_pad 7。程式為 A 的 `analysis/g0_same_task.py`（PR #12）。
