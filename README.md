@@ -24,14 +24,22 @@ alarm 就會失靈，我們稱為 **monitor blinding**。本研究在 LiLa-WAM�
 | B | 邱品諺 | [@itsnickchiu](https://github.com/itsnickchiu) | 正式錄製、T³VF-style 與 ActProbe-TCE baseline、closed-loop 主實驗 |
 | C | 蔡承恩 | [@Arthur-Tsai](https://github.com/Arthur-Tsai) | offline replay、episode 層級校準、principle A1 / A2 / B / D、統計分析 |
 
-## 目前進度（2026-12-03）
-- **環境**：C 的機器已重建完成，並修正模擬器的 OIDN denoising（舊版不支援該 GPU 架構，畫面未經過 denoising）。
-- **Clean 錄製**：3 任務 × 80 episode，success rate 與論文相符（place_dual_shoes 62.5%、stamp_seal 77.5%、open_microwave 66.3%；論文 60 / 72 / 66）。
-- **G0 stop-loss gate 未通過**：No-TTT 的 foresight residual 在 Clean 上的 failure detection AUROC = 0.481（95% CI [0.400, 0.561]），門檻為 ≥ 0.65。
-  Exploratory 檢查顯示，空間彙整（含 principle D 的 task region）與 ActProbe 式 TCE 也都在隨機水準；Clean 的失敗多是「差一點就成功」，畫面與動作都和成功非常相似。
-  詳見 [wam-research/results/g0_2026-12-03.md](wam-research/results/g0_2026-12-03.md)。
-- **待全組決定**（[issue #9](https://github.com/Arthur-Tsai/Adapt-or-Alarm/issues/9)）：G0 未通過後的方向、在 Mixed 上重測 G0 的 pre-registered decision criteria（[docs/g0_mixed_criteria.md](docs/g0_mixed_criteria.md)，必須在看到 Mixed 資料前確認）、Mixed 的錄製機器。
-- **進行中**：A 的 perturbation code（Mixed 需要，[#1](https://github.com/Arthur-Tsai/Adapt-or-Alarm/issues/1)）、B 的 3090 環境重現與第四個任務（[#3](https://github.com/Arthur-Tsai/Adapt-or-Alarm/issues/3)）、C 的 offline replay 框架（[#7](https://github.com/Arthur-Tsai/Adapt-or-Alarm/issues/7)）。
+## 目前進度（2026-12-08）
+**G0 與 G0-Mixed 兩個 stop-loss gate 都未通過**：No-TTT 的 foresight residual 在這個模型上不是可靠的 failure signal。
+依事先寫定的規則，研究轉為**報告負面結果並分析原因**（方向 (1)），不換題。
+
+| Gate | 資料 | 主要指標 AUROC（門檻 ≥ 0.65） | same-task still-running | 結果 |
+|---|---|---|---|---|
+| G0 | Clean，3 任務 × 80 | 0.481 [0.400, 0.561] | — | 未通過 |
+| G0-Mixed | Mixed，4 任務 × 80 | 0.609 [0.545, 0.670] | 0.580 [0.514, 0.648] | 未通過 |
+
+- **G0（Clean，12/3）**：Clean 的失敗多是「差一點就成功」，畫面與動作都和成功非常相似；空間彙整（含 principle D 的 task region）與 ActProbe 式 TCE 也在隨機水準。詳見 [g0_2026-12-03.md](wam-research/results/g0_2026-12-03.md)。
+- **G0-Mixed（12/8）**：在加了 image perturbation 與 action noise、失敗較明顯的 Mixed 上重測，判定標準事先登錄於 [docs/g0_mixed_criteria.md](docs/g0_mixed_criteria.md)。
+  residual 比 Clean 多了部分訊號，但未達門檻；TCE 為 0.548，也未達 0.65。各任務差異大（stamp_seal 0.73、place_dual_shoes 0.54）。
+  Exploratory：residual − novelty 達 0.755，尚未排除 episode 長度的影響。詳見 [g0_mixed_2026-12-08.md](wam-research/results/g0_mixed_2026-12-08.md)。
+- **錄製**：Clean 與 Mixed 共 4 任務（place_dual_shoes、stamp_seal、open_microwave、move_stapler_pad），各 80 episode；perturbation 設定已凍結（image L3 + action noise σ = 0.01）。
+- **待全組決定**（[issue #9](https://github.com/Arthur-Tsai/Adapt-or-Alarm/issues/9)）：負面結果報告的範圍、A–D 的比較是否保留部分、12/14 實驗截止與 12/18 報告前的分工；Claude 自主權規則（[PR #17](https://github.com/Arthur-Tsai/Adapt-or-Alarm/pull/17)）。
+- **其他進行中**：LeWorldModel（A，[PR #11](https://github.com/Arthur-Tsai/Adapt-or-Alarm/pull/11)）、offline replay 框架（[#7](https://github.com/Arthur-Tsai/Adapt-or-Alarm/issues/7)）。
 
 決策紀錄見 [docs/decisions.md](docs/decisions.md)，各人進度見 [progress/](progress/README.md)。
 
