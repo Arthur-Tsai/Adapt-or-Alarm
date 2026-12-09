@@ -16,6 +16,12 @@
 4. 每天把 Clean 特徵檔備份到第二個地方。
 
 ## 紀錄
+### 2026-12-09｜G0-Mixed 以登錄的資料重算；補上資料來源（#20）
+- 12/8 第一版判定用的是我在自己機器上另錄的 move_stapler_pad，結果檔沒寫明來源（A 在 PR #18、#20 指出）。已在 #20 說明，並在 `decisions.md` 新增 12/9 修訂紀錄。
+- 從 Hugging Face 下載 B 的 move_stapler_pad Mixed（80 個，大小與 B 回報一致），以登錄的資料重算：pooled 0.602 [0.540, 0.660]、same-task 0.580 [0.511, 0.647]、TCE 0.520；前提條件低 23.8 點。**結論不變：未通過。**兩份並列於結果檔。
+- 固定 window 檢查（PR #19）：max_t1 − novelty 從 0.723 降到 0.526，原本的 0.745 主要是 episode 長度；mean_t1 仍為 0.631 [0.569, 0.693]（exploratory）。
+- 下一步：告訴 B 可以刪掉 HF 上的 repo；補做第 5 節其餘項目；在 #9 討論負面結果報告的範圍。
+
 ### 2026-12-08｜Mixed 錄製完成；G0-Mixed 判定未通過
 - 前三個任務的 Mixed 各 80 個（凍結設定，seed 與 Clean 相同，無 OIDN 錯誤）：38 / 37 / 30 成功；move_stapler_pad Clean 46/80、Mixed 36/80，`W_g` 為 7。
 - G0-Mixed（4 任務 × 80，179 個失敗）：pooled 0.609 [0.545, 0.670] 未達 0.65；same-task still-running 0.580 [0.514, 0.648] 通過；TCE 0.548。**判定未通過**，依第 6 節轉為方向 (1)。細節見 `wam-research/results/g0_mixed_2026-12-08.md`。
