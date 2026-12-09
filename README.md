@@ -31,12 +31,12 @@ alarm 就會失靈，我們稱為 **monitor blinding**。本研究在 LiLa-WAM�
 | Gate | 資料 | 主要指標 AUROC（門檻 ≥ 0.65） | same-task still-running | 結果 |
 |---|---|---|---|---|
 | G0 | Clean，3 任務 × 80 | 0.481 [0.400, 0.561] | — | 未通過 |
-| G0-Mixed | Mixed，4 任務 × 80 | 0.609 [0.545, 0.670] | 0.580 [0.514, 0.648] | 未通過 |
+| G0-Mixed | Mixed，4 任務 × 80 | 0.602 [0.540, 0.660] | 0.580 [0.511, 0.647] | 未通過 |
 
 - **G0（Clean，12/3）**：Clean 的失敗多是「差一點就成功」，畫面與動作都和成功非常相似；空間彙整（含 principle D 的 task region）與 ActProbe 式 TCE 也在隨機水準。詳見 [g0_2026-12-03.md](wam-research/results/g0_2026-12-03.md)。
 - **G0-Mixed（12/8）**：在加了 image perturbation 與 action noise、失敗較明顯的 Mixed 上重測，判定標準事先登錄於 [docs/g0_mixed_criteria.md](docs/g0_mixed_criteria.md)。
-  residual 比 Clean 多了部分訊號，但未達門檻；TCE 為 0.548，也未達 0.65。各任務差異大（stamp_seal 0.73、place_dual_shoes 0.54）。
-  Exploratory：residual − novelty 達 0.755，尚未排除 episode 長度的影響。詳見 [g0_mixed_2026-12-08.md](wam-research/results/g0_mixed_2026-12-08.md)。
+  residual 比 Clean 多了部分訊號，但未達門檻；TCE 為 0.520，也未達 0.65。各任務差異大（stamp_seal 0.73、place_dual_shoes 0.54）。
+  Exploratory：residual − novelty 的 0.745 在固定 window 下降到 0.526，主要來自 episode 長度；mean_t1 在固定 window 下仍有 0.631。詳見 [g0_mixed_2026-12-08.md](wam-research/results/g0_mixed_2026-12-08.md)。
 - **錄製**：Clean 與 Mixed 共 4 任務（place_dual_shoes、stamp_seal、open_microwave、move_stapler_pad），各 80 episode；perturbation 設定已凍結（image L3 + action noise σ = 0.01）。
 - **待全組決定**（[issue #9](https://github.com/Arthur-Tsai/Adapt-or-Alarm/issues/9)）：負面結果報告的範圍、A–D 的比較是否保留部分、12/14 實驗截止與 12/18 報告前的分工；Claude 自主權規則（[PR #17](https://github.com/Arthur-Tsai/Adapt-or-Alarm/pull/17)）。
 - **其他進行中**：LeWorldModel（A，[PR #11](https://github.com/Arthur-Tsai/Adapt-or-Alarm/pull/11)）、offline replay 框架（[#7](https://github.com/Arthur-Tsai/Adapt-or-Alarm/issues/7)）。
