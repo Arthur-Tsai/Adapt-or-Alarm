@@ -14,6 +14,11 @@
 ## 紀錄
 （新的寫在最上面）
 
+### 2026-12-10（晚）｜PR #22、#23 已合併；提出凍結 Inject 設定
+- 計畫修訂（PR #22）與 Inject 程式、可行性檢查（PR #23）已合併進 main。
+- A 對可行性檢查 4 個待決定事項的意見（displace、open_microwave 用 `joint_reset`、距離做法、window 從 r_{k_e − 1} 起算）已在 PR #22 表態，B 同意。
+- 分支 `a/inject-freeze`：`inject_config.yaml` 改為 frozen，事件設計寫進 `docs/decisions.md` 已定案區。**等 C 同意後才合併**；合併前不要開始正式錄製。
+
 ### 2026-12-10｜Inject scenario 的程式與可行性檢查；12/5–12/9 的補記
 - **計畫修訂**（`docs/plan_revision_2026-12-10.md`，PR #22）：本人同意修訂內容、分工與時程；G0-Inject 的 window 起點另提了對齊問題（見下）。依修訂，A 的工作是 Inject 的事件實作與可行性檢查、D2 評估陷阱、D5 LeWorldModel 檢查，有空才做原則 C。
 - **Inject 程式**（分支 `a/inject`）：`collect/inject.py`（displace：水平瞬移任務物體；release：強制張開夾爪 16 步；時間與同 seed 的 Onset 相同）、`collect/inject_config.yaml`（provisional）、`collect_rollouts.py --scenario inject`、`tests/test_inject.py`（9 個 CPU 測試通過）。沒有改動已凍結的 `perturb_config.yaml`。
