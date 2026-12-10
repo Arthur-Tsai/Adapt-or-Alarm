@@ -41,6 +41,7 @@ import types
 
 HERE = os.path.dirname(os.path.abspath(__file__))  # before eval_vla_bridge changes the cwd
 sys.path.insert(0, HERE)
+import inject as I  # noqa: E402
 import perturb as P  # noqa: E402
 
 ROBOTWIN_ROOT = os.environ.get("ROBOTWIN_ROOT", f"/tmp2/{os.environ['USER']}/RoboTwin_lila")
@@ -227,12 +228,15 @@ def save_episode(path, recs, meta):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--task", required=True)
-    ap.add_argument("--scenario", default="clean", choices=list(P.SCENARIOS))
+    ap.add_argument("--scenario", default="clean", choices=list(P.SCENARIOS) + ["inject"])
     ap.add_argument("--pert_config", default=os.path.join(HERE, "perturb_config.yaml"))
     ap.add_argument("--image_level", type=int, default=None,
                     help="tuning only: use this row of image_levels instead of the config's image block")
     ap.add_argument("--action_sigma", type=float, default=None,
                     help="tuning only: override action_noise.sigma (rad)")
+    ap.add_argument("--inject_config", default=os.path.join(HERE, "inject_config.yaml"))
+    ap.add_argument("--inject_event", default=None, choices=list(I.EVENTS),
+                    help="feasibility runs only: override the event of the inject config")
     ap.add_argument("--task_config", default="demo_clean")
     ap.add_argument("--n_episodes", type=int, required=True)
     ap.add_argument("--out_root", default=f"/tmp2/{os.environ['USER']}/data/rollouts")
@@ -255,7 +259,12 @@ def main():
 
     # ---- perturbation settings: one fixed setting per output directory ----
     pcfg = P.load_config(a.pert_config, image_level=a.image_level, action_sigma=a.action_sigma)
-    resolved = pcfg.resolved(a.scenario)
+    icfg = None
+    if a.scenario == "inject":  # a Clean rollout plus one injected event (collect/inject.py)
+        icfg = I.load_config(a.inject_config, a.pert_config, event=a.inject_event)
+        resolved, status = icfg.resolved(), icfg.status
+    else:
+        resolved, status = pcfg.resolved(a.scenario), pcfg.status
     guard_path = os.path.join(out_dir, "perturb.json")
     if os.path.exists(guard_path):
         with open(guard_path) as f:
@@ -271,9 +280,9 @@ def main():
         save_json_atomic(resolved, guard_path)
     print(f"[collect] perturbation {P.config_digest(resolved)}: {json.dumps(resolved, sort_keys=True)}",
           flush=True)
-    if a.scenario != "clean" and pcfg.status != "frozen":
+    if a.scenario != "clean" and status != "frozen":
         print("[collect] WARNING: perturbation settings are provisional (not recorded in "
-              "docs/decisions.md); do not use this data for G0-Mixed / G2.", flush=True)
+              "docs/decisions.md); do not use this data for any gate.", flush=True)
 
     if len(done) >= a.n_episodes:
         return
@@ -330,7 +339,9 @@ def main():
         env.set_instruction(instruction=instr)
         torch.manual_seed(seed)
         model.reset()
-        pert = P.EpisodePerturber(a.scenario, pcfg, seed=seed, step_lim=env.step_lim, task=a.task)
+        pert = P.EpisodePerturber("clean" if icfg else a.scenario, pcfg, seed=seed,
+                                  step_lim=env.step_lim, task=a.task)
+        inj = I.EpisodeInjector(icfg, seed=seed, step_lim=env.step_lim, task=a.task) if icfg else None
         cam_name = model.processor.camera_name
         exec_by_chunk, pert_on_by_chunk = [], []
         n_render = 0
@@ -358,8 +369,13 @@ def main():
                 exec_by_chunk.append([])
                 pert_on_by_chunk.append(img_on)
             action_exec = pert.action(action, step)
+            if inj is not None:  # after the policy has seen this step's observation
+                inj.apply(env, step)
+                action_exec = inj.action(action_exec, step)
             exec_by_chunk[-1].append(np.asarray(action_exec, dtype=np.float32))
             env.take_action(action_exec, action_type='qpos')
+            if inj is not None:
+                inj.observe(env, step)
             if env.eval_success:
                 break
         succ = bool(env.eval_success)
@@ -373,7 +389,7 @@ def main():
                 "success": succ, "end_step": int(env.take_action_cnt), "step_lim": int(env.step_lim),
                 "instruction": str(instr), "n_chunks": len(model.records), "n_render": n_render,
                 "official_obs": a.official_obs, "wall_sec": round(time.time() - t_ep, 1),
-                **pert.meta()}
+                **(inj.meta() if inj is not None else pert.meta())}
         env.close_env(clear_cache=((n_valid + 1) % clear_cache_freq == 0))
         save_episode(os.path.join(out_dir, f"ep_{seed}.npz"), model.records, meta)
         with open(os.path.join(out_dir, "episodes.jsonl"), "a") as f:

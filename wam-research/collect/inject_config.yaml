@@ -1,0 +1,32 @@
+# Settings for the Inject scenario (collect/inject.py; docs/plan_revision_2026-12-10.md part 2).
+#
+# status: provisional -> candidate values for the feasibility check only. They become
+# "frozen" when the Inject design is recorded in docs/decisions.md, before any formal recording.
+# One recording directory uses one fixed setting; collect_rollouts.py refuses to mix them.
+#
+# The timing of the event (lo, hi, ref_steps) is NOT set here: it is read from the `onset`
+# block of perturb_config.yaml, and for a given seed the event happens at Onset's onset step.
+status: provisional
+
+# displace | release
+event: displace
+
+# displace: move the task object horizontally; height and orientation kept, velocity zeroed.
+#   dist_lo / dist_hi : distance range in metres, direction uniform in [0, 2 pi)
+#   clearance         : horizontal distance kept from both grippers and from other task objects
+#   xlim / ylim       : allowed area relative to the table centre (the table is 1.2 x 0.7 m)
+#   articulated       : open_microwave has no free object. skip = no event there;
+#                       joint_reset = put the door back to its angle at the start of the episode
+displace:
+  dist_lo: 0.05
+  dist_hi: 0.10
+  clearance: 0.06
+  xlim: [-0.45, 0.45]
+  ylim: [-0.28, 0.25]
+  max_tries: 32
+  articulated: joint_reset
+
+# release: force both gripper commands to `value` for `steps` control steps (16 = one replan).
+release:
+  steps: 16
+  value: 1.0
