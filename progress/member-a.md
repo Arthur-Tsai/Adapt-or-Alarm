@@ -14,6 +14,20 @@
 ## 紀錄
 （新的寫在最上面）
 
+### 2026-12-10｜Inject scenario 的程式與可行性檢查；12/5–12/9 的補記
+- **計畫修訂**（`docs/plan_revision_2026-12-10.md`，PR #22）：本人同意修訂內容、分工與時程；G0-Inject 的 window 起點另提了對齊問題（見下）。依修訂，A 的工作是 Inject 的事件實作與可行性檢查、D2 評估陷阱、D5 LeWorldModel 檢查，有空才做原則 C。
+- **Inject 程式**（分支 `a/inject`）：`collect/inject.py`（displace：水平瞬移任務物體；release：強制張開夾爪 16 步；時間與同 seed 的 Onset 相同）、`collect/inject_config.yaml`（provisional）、`collect_rollouts.py --scenario inject`、`tests/test_inject.py`（9 個 CPU 測試通過）。沒有改動已凍結的 `perturb_config.yaml`。
+- **可行性檢查**（RTX 4090，4 任務 × 20 episode，`results.tsv` 的 `a_inject_feasibility`，細節在 `wam-research/results/inject_feasibility_2026-12-10.md`）：Clean 57/80、displace 8/80、release 43/80。displace 在四個任務都比 Clean 低 ≥ 30 個百分點；release 只有 place_dual_shoes 符合。**只看了成敗與物理，沒算 residual。**
+  - 第一版 displace 在 place_dual_shoes 有 16/20 個 episode 鞋子被彈飛（鞋子在閉合的夾爪裡，移 5–10 cm 仍和夾爪重疊）。改成用 bounding box 檢查落點後重跑，四個任務都沒有彈飛；代價是實際距離變成 6–20 cm。
+  - open_microwave 沒有可移動的物體，跑的是替代做法 `joint_reset`（把門設回初始角度），其中 7/20 在事件發生時門還沒開、事件沒有效果。
+  - **待全組決定**：事件選擇、open_microwave 的處理、距離範圍、G0-Inject 的 window 起點（r_{k_e − 1} 是第一個目標畫面已看到事件的 residual；從 r_{k_e} 起算 3 個時，部分 Clean 成功 episode 湊不滿）。
+- **12/5–12/9 補記**：
+  - `analysis/g0_same_task.py`（same-task、still-running 的 AUROC）合併進 main，並加上 `--score`（同一個固定 window 下比較 mean_t1、max_last、novelty 等，exploratory）。max_t1 − novelty 在固定 window 下由 0.723 降到 0.526（C 以實際資料計算），確認是 episode 長度造成的。
+  - 同 seed 重跑的確定性（RTX 4090）：Clean 重跑 10 個 episode，逐 chunk 的影像與動作完全相同（10/10）；這次 open_microwave 的兩輪注入也是 20/20 相同。B 的 3090 上沒有驗證。
+  - move_stapler_pad 的 Clean 成功數與 B 的資料不一致的疑問（#20）：C 確認第一版判定用了另錄的資料，已用登錄的資料重算（PR #21），結論不變。
+  - 同意 Claude 自主權限規則（`docs/autonomy.md`，PR #17）。
+- **下一步**：全組決定 Inject 設計後凍結 `inject_config.yaml`；D2 評估陷阱的整理；D5 LeWorldModel 的 G0 式檢查（跑之前先把判定方式寫進 `decisions.md`）。
+
 ### 2026-12-04｜perturbation 強度 tuning 完成並提出強度；LeWorldModel 跑通（CPU）
 - **issue #1**：DINOv3 取得後，在 RTX 4090 上跑了 3 任務、共 28 個條件 × 20 episode（`results.tsv` 的 `a_perturb_tune`，約 5.9 GPU-hr）。perturbation 確實降低 success rate（合計 Clean 73%、Shift L3 62%、Mixed L3 + 0.01 55%、Mixed L3 + 0.02 17%），但效果依任務而定。提議 image L3 + action noise sigma 0.01，寫在 `docs/decisions.md` 待決定區，細節在 `wam-research/results/perturb_tuning_2026-12-04.md`。只看了成敗，沒算 residual。
 - **更正 12/3 的說法**：同一個 seed 的場景與 pixel noise 可重現（已用實際 rollout 驗證，20/20），但指令文字每次不同（不影響模型）；另外 expert 預檢在兩個任務上不是確定性的，錄製時要沿用 Clean 的 `progress.json`。

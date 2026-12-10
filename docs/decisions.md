@@ -96,6 +96,7 @@
 - 詳見 `wam-research/notes.md` 的階段 0 紀錄。
 
 ## 待決定
+- **Inject 的事件與 G0-Inject 的 window**（提議者：成員 A，12/10；依 `docs/plan_revision_2026-12-10.md` 4.1 節的可行性檢查，結果在 `wam-research/results/inject_feasibility_2026-12-10.md`）：(1) 事件選哪一種——displace 在四個任務都比 Clean 低 ≥ 30 個百分點且修正後沒有彈飛，release 只有 place_dual_shoes 符合；(2) open_microwave 沒有可移動的物體，採用 `joint_reset`（把門設回初始角度，門還沒開時沒有效果，這次 7/20）、改用 release、或不做；(3) displace 的距離（被夾住的物體要移 15–20 cm 才離得開夾爪，實際距離 6–20 cm）；(4) window 起點：r_{k_e − 1} 是第一個目標畫面已看到事件的 residual，從 r_{k_e} 起算 3 個時部分 Clean 成功 episode 湊不滿。決定後把 `inject_config.yaml` 改為 frozen 再錄。
 - **G0-Mixed 未通過後的報告範圍與時程**（提議者：成員 C，12/8，急）：依方向 (1) 撰寫負面結果報告。待決定：(a) A–D 的比較是否全部停止，或保留部分作為「residual 訊號弱時各原則的行為」的補充；(b) 要補做哪些分析支撐負面結果（第 5 節的其他項目、max_t1 − novelty 的長度檢查、各任務差異的原因）；(c) 12/14、12/18 前的分工；(d) 前三個任務的 Shift / Onset 是否還要錄。
 - **G0、G2 的判定日期**（提議者：成員 C，11/28）：meow 資料遺失後需要重建環境與重錄，G0 仍以 12/1 為目標；G2 需要 A 的 perturbation code 與 Mixed 錄製，可能延到 12/2–12/3。若延後，12/8 凍結日是否不變需全組決定。
 - **Residual 的意涵（助教提問）**：foresight 預測可能主要由畫面決定而非動作（LiLa-WAM 論文中換掉動作後相似度仍約 0.85）。提議加做「代入實際動作 vs. 隨機動作」的 residual 比較，量化動作資訊的貢獻。提議者：成員 C。
