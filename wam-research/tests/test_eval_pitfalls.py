@@ -118,11 +118,33 @@ def test_per_chunk_table_counts_the_episodes_that_still_run():
     assert (k[7]["fail"], k[7]["success"], k[7]["pairs"]) == (30, 0, 0) and np.isnan(k[7]["r"])
     assert k[0]["r"] > 0.75 and abs(k[0]["nov"] - 0.5) < 0.15
     assert np.isnan(res["scores"]["max_t1"]["same_fixed"][1])                     # n_boot = 0 -> no CI
+    # per-task profile: W_g + 2 chunks, counts of the episodes that still run, means of each group
+    prof = {t: {row["k"]: row for row in rows_t} for t, rows_t in res["profile"].items()}
+    assert sorted(prof["A"]) == list(range(6)) and sorted(prof["B"]) == list(range(6))
+    assert (prof["A"][4]["fail"], prof["A"][4]["success"]) == (20, 20)
+    assert (prof["A"][5]["fail"], prof["A"][5]["success"]) == (20, 0) and np.isnan(prof["A"][5]["auroc"])
+    assert prof["A"][0]["auroc"] > 0.75 and 1.0 < prof["A"][0]["mean_fail"] < 2.0 and abs(prof["A"][0]["mean_success"]) < 0.6
+    assert (prof["B"][5]["fail"], prof["B"][5]["success"]) == (10, 10)
     try:
         E.analyse(_rows(spec), {"A": 4})
     except SystemExit:
         return
     raise AssertionError("a task without a window should be refused")
+
+
+def test_window_maximum_position_is_reported():
+    # the residual is high at k = 0 for everyone; the failure only shows at k = 3
+    rows = []
+    for i in range(40):
+        fail = i < 20
+        r = np.array([5.0 + 0.01 * i, 0.0, 0.0, 1.0 if fail else 0.0, 0.0, 0.0])
+        rows.append({"task": "A", "fail": fail, "r": r, "rl": r, "nov": np.zeros(6)})
+    lines, res = E.analyse(rows, {"A": 5}, n_boot=0, n_noise=2)
+    assert res["argmax"]["A"] == {"fail": [20, 0, 0, 0, 0], "success": [20, 0, 0, 0, 0]}
+    assert res["scores"]["max_t1"]["same_fixed"][0] == 0.0          # decided by k = 0, where failures happen to be lower
+    assert res["profile"]["A"][3]["auroc"] == 1.0                   # the informative chunk is there, the max does not see it
+    assert res["scores"]["mean_t1"]["same_fixed"][0] > 0.5
+    assert "| A | 5 | 20 0 0 0 0 | 20 0 0 0 0 |" in "\n".join(lines)
 
 
 def test_boot_weights_follow_the_registered_streams():

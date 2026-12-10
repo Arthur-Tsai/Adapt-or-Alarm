@@ -34,8 +34,11 @@ within each task, filter applied afterwards), 2000 resamples, seed 0. pooled_w11
 same_fixed / max_t1 therefore reproduce the G0 / G0-Mixed numbers exactly; everything else in the
 table is exploratory and was not registered.
 
-Also printed: per task, how many residuals failures and successes have; and for each chunk k, how
-many failures / successes still have a residual r_k and the same-task AUROC of r_k alone.
+Also printed: per task, how many residuals failures and successes have; for each chunk k, how
+many failures / successes still have a residual r_k and the same-task AUROC of r_k alone; the same
+per task together with the mean r_k of failures and successes (the time profile of the residual);
+and where inside the fixed window the maximum falls (a max over the window is decided by the
+chunks where the residual is high for every episode, which need not be the informative ones).
 
 Usage:
   python analysis/eval_pitfalls.py --root mixed=<dir with <task>/ep_*.npz> [--root clean=<dir>] --out <md>
@@ -147,7 +150,8 @@ def analyse(rows, windows, n_boot=2000, n_noise=200, seed=0, kmax=24):
     lengths = np.array([len(r["r"]) for r in rows])
     weights = None if not n_boot else {False: boot_weights(task, n_boot, seed, False),
                                        True: boot_weights(task, n_boot, seed, True)}
-    res = {"n": len(rows), "failures": int(fail.sum()), "scores": {}, "lengths": {}, "per_k": []}
+    res = {"n": len(rows), "failures": int(fail.sum()), "scores": {}, "lengths": {}, "per_k": [],
+           "profile": {}, "argmax": {}}
 
     for name, (get, agg) in SCORES.items():
         res["scores"][name] = evaluate([np.asarray(get(r), float) for r in rows], agg, fail, task, w_task, weights)
@@ -190,6 +194,33 @@ def analyse(rows, windows, n_boot=2000, n_noise=200, seed=0, kmax=24):
         res["per_k"].append(row)
         fmt = lambda v: "-" if np.isnan(v) else f"{v:.3f}"  # noqa: E731
         lines.append(f"| {k} | {row['fail']} | {row['success']} | {row['pairs']} | {fmt(row['r'])} | {fmt(row['nov'])} |")
+
+    # ---- per task: time profile of the residual, and where the window maximum falls
+    lines += ["", "| task | k | failures with r_k | successes with r_k | mean r_k, failures | mean r_k, successes | AUROC of r_k |",
+              "|---|---|---|---|---|---|---|"]
+    for t in sorted(set(task)):
+        idx = np.where(task == t)[0]
+        res["profile"][t] = []
+        for k in range(min(windows[t] + 2, int(lengths[idx].max()))):
+            rf = np.array([rows[i]["r"][k] for i in idx if fail[i] and lengths[i] > k], float)
+            rs = np.array([rows[i]["r"][k] for i in idx if not fail[i] and lengths[i] > k], float)
+            d = rf[:, None] - rs[None, :]
+            auc = float(((d > 0) + 0.5 * (d == 0)).mean()) if d.size else float("nan")
+            mf, ms = (float(a.mean()) if len(a) else float("nan") for a in (rf, rs))
+            res["profile"][t].append({"k": k, "fail": len(rf), "success": len(rs), "mean_fail": mf,
+                                      "mean_success": ms, "auroc": auc})
+            fmt4 = lambda v: "-" if np.isnan(v) else f"{v:.4f}"  # noqa: E731
+            lines.append(f"| {t} | {k}{' (outside W_g)' if k >= windows[t] else ''} | {len(rf)} | {len(rs)} | "
+                         f"{fmt4(mf)} | {fmt4(ms)} | {'-' if np.isnan(auc) else f'{auc:.3f}'} |")
+    lines += ["", "| task | W_g | chunk of the window maximum: failures (counts for k = 0, 1, ...) | successes (counts) |", "|---|---|---|---|"]
+    for t in sorted(set(task)):
+        w = windows[t]
+        counts = {}
+        for name, sel in (("fail", fail), ("success", ~fail)):
+            am = [int(np.argmax(rows[i]["r"][:w])) for i in np.where((task == t) & sel & (lengths >= w))[0]]
+            counts[name] = np.bincount(am, minlength=w).tolist()
+        res["argmax"][t] = counts
+        lines.append(f"| {t} | {w} | {' '.join(map(str, counts['fail']))} | {' '.join(map(str, counts['success']))} |")
     return lines, res
 
 
