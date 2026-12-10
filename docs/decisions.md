@@ -107,3 +107,4 @@
   - Clean 下失敗太少（Push-T 2/50、Two-Room 6/50，初步），沒有 perturbation 就不夠做監控分析。提議以 Push-T 為主（重現論文數字、成本低），失敗靠 perturbation 產生；Cube（論文 74%）尚未驗證，資料集 102 GB。
   - residual 要用 planner 的 1 張歷史畫面還是訓練時的 3 張，兩種都有存，待決定。
 - **更新 `wam-research/program.md`** 為 ABCD 版本（人類負責）。
+- **G2-Mixed 判定標準**（提議者：成員 B，12/9，`docs/g2_mixed_criteria.md`，#9）：A 已同意（12/10），待 C 同意；C 同意後移到已定案區，才計算 Mixed 的 AUROC。12/10 依 A 的建議在第 7 節加入「依串流位置分前後半」一項（只當描述、不影響判定；修訂時尚未計算任何 Mixed 的 AUROC）。
