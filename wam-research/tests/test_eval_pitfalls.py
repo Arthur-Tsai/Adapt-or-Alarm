@@ -147,6 +147,63 @@ def test_window_maximum_position_is_reported():
     assert "| A | 5 | 20 0 0 0 0 | 20 0 0 0 0 |" in "\n".join(lines)
 
 
+def test_time_aware_scores_see_a_late_deviation_that_the_window_maximum_hides():
+    # every episode has a large bump at k = 0 (start of the motion); failures deviate a little at k = 4, 5
+    rng = np.random.default_rng(8)
+    rows = []
+    for task, n_fail in (("A", 60), ("B", 40)):
+        for i in range(120):
+            fail = i < n_fail
+            r = 0.1 * rng.standard_normal(6)
+            r[0] += 3.0 + rng.standard_normal()
+            r[4:] += 0.25 * fail
+            rows.append({"task": task, "fail": fail, "r": r, "rl": r, "nov": np.zeros(6)})
+    lines, res = E.analyse(rows, {"A": 6, "B": 6}, n_boot=200, n_noise=2)
+    ta = res["time_aware"]
+    assert set(ta) == {"max_t1", "mean_t1"} | set(E.TIME_AWARE)
+    assert abs(ta["max_t1"]["auroc"] - res["scores"]["max_t1"]["same_fixed"][0]) < 1e-12
+    assert ta["max_t1"]["ci"] == tuple(res["scores"]["max_t1"]["same_fixed"][1:3])
+    assert abs(ta["max_t1"]["auroc"] - 0.5) < 0.06                 # the maximum is always the bump at k = 0
+    for name in ("max_z", "mean_z", "late_mean"):
+        assert ta[name]["auroc"] > 0.85 and ta[name]["ci"][0] > 0.8, name
+        assert ta[name]["pairs"] == 60 * 60 + 40 * 80 and set(ta[name]["by_task"]) == {"A", "B"}
+    # subtracting the episode's own early chunks also brings in their noise (the bump varies per episode)
+    assert 0.6 < ta["late_minus_early"]["auroc"] < ta["late_mean"]["auroc"]
+    assert "| max_t1 (reference) |" in "\n".join(lines) and "| late_minus_early |" in "\n".join(lines)
+
+
+def test_time_aware_scores_are_at_chance_on_noise_and_use_leave_one_out():
+    rng = np.random.default_rng(9)
+    rows = []
+    for i in range(400):
+        n = 8 if i % 5 else 3
+        rows.append({"task": "A", "fail": i % 2 == 0, "r": rng.standard_normal(n), "rl": np.zeros(n), "nov": np.zeros(n)})
+    task = np.array([r["task"] for r in rows])
+    fail = np.array([r["fail"] for r in rows])
+    sc = E.time_aware_scores(rows, task, fail, {"A": 6})
+    short = np.array([len(r["r"]) < 6 for r in rows])
+    for name in E.TIME_AWARE:
+        assert np.all(np.isnan(sc[name][short])) and not np.any(np.isnan(sc[name][~short])), name
+    # brute-force leave-one-out for one successful episode, plain reference for one failure
+    ok = [i for i in range(400) if not fail[i] and not short[i]]
+    i = ok[7]
+    ref = np.stack([rows[j]["r"][:6] for j in ok if j != i])
+    z = (rows[i]["r"][:6] - ref.mean(0)) / ref.std(0, ddof=1)
+    assert abs(sc["max_z"][i] - z.max()) < 1e-9 and abs(sc["mean_z"][i] - z.mean()) < 1e-9
+    j = [k for k in range(400) if fail[k] and not short[k]][3]
+    ref = np.stack([rows[k]["r"][:6] for k in ok])
+    z = (rows[j]["r"][:6] - ref.mean(0)) / ref.std(0, ddof=1)
+    assert abs(sc["max_z"][j] - z.max()) < 1e-9
+    assert abs(sc["late_minus_early"][j] - (rows[j]["r"][3:6].mean() - rows[j]["r"][:3].mean())) < 1e-12
+    _, res = E.analyse(rows, {"A": 6}, n_boot=100, n_noise=2)
+    for name in E.TIME_AWARE:                                     # no signal -> no optimistic bias
+        assert abs(res["time_aware"][name]["auroc"] - 0.5) < 0.05, name
+    # a task with fewer than 3 still-running successes gets no time-aware score
+    few = [{"task": "B", "fail": i > 1, "r": rng.standard_normal(8), "rl": np.zeros(8), "nov": np.zeros(8)} for i in range(10)]
+    sc = E.time_aware_scores(few, np.array(["B"] * 10), np.array([r["fail"] for r in few]), {"B": 6})
+    assert all(np.all(np.isnan(v)) for v in sc.values())
+
+
 def test_boot_weights_follow_the_registered_streams():
     task = np.array(["A"] * 7 + ["B"] * 5)
     w = E.boot_weights(task, 50, 0, within=True)

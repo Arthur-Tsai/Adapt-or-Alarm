@@ -40,6 +40,16 @@ per task together with the mean r_k of failures and successes (the time profile 
 and where inside the fixed window the maximum falls (a max over the window is decided by the
 chunks where the residual is high for every episode, which need not be the informative ones).
 
+Last table, added 2026-12-11 AFTER the per-chunk tables of the registered Mixed data had been
+seen (post hoc, exploratory): scores inside the same fixed window that take the chunk index into
+account, evaluated like same_fixed.
+  max_z / mean_z    z_k = (r_k - mu_k) / sd_k, where mu_k and sd_k are the mean and standard
+                    deviation of r_k over the successful still-running episodes of the same task
+                    in the same data (for a successful episode: over the other ones, leave-one-out)
+  late_mean         mean of r_k over the second half of the window (k >= W_g // 2)
+  late_minus_early  late_mean minus the mean over the first half (the episode's own baseline)
+The bootstrap CI of these rows keeps mu_k and sd_k fixed at their full-sample values.
+
 Usage:
   python analysis/eval_pitfalls.py --root mixed=<dir with <task>/ep_*.npz> [--root clean=<dir>] --out <md>
 """
@@ -59,6 +69,7 @@ PROTOCOLS = {  # name -> (pairs within one task only, window)
     "same_fixed": (True, "fixed"),
 }
 NULLS = ("null_task_prior", "null_length", "null_noise_max", "null_noise_mean")
+TIME_AWARE = ("max_z", "mean_z", "late_mean", "late_minus_early")
 REGISTERED_CELLS = {("max_t1", "pooled_w11"), ("max_t1", "same_fixed")}
 
 
@@ -136,6 +147,32 @@ def noise_null(lengths, fail, task, w_task, agg, n_noise, seed):
             pairs_n[p] = r[3]
     return {p: (float(np.nanmean(v)), *(float(x) for x in np.nanpercentile(v, [2.5, 97.5])), pairs_n[p])
             for p, v in vals.items()}
+
+
+def time_aware_scores(rows, task, fail, windows):
+    """{name: (N,) episode scores} inside the fixed window; nan for an episode that is not still
+    running or whose task has fewer than 3 still-running successes."""
+    out = {name: np.full(len(rows), np.nan) for name in TIME_AWARE}
+    lengths = np.array([len(r["r"]) for r in rows])
+    for t in np.unique(task):
+        w = int(windows[t])
+        idx = np.where((task == t) & (lengths >= w))[0]
+        succ = ~fail[idx]
+        ns = int(succ.sum())
+        if ns < 3 or w < 2:
+            continue
+        r = np.stack([np.asarray(rows[i]["r"][:w], float) for i in idx])       # (episodes, w)
+        s_ok = r[succ]
+        z = np.empty_like(r)
+        z[~succ] = (r[~succ] - s_ok.mean(0)) / (s_ok.std(0, ddof=1) + 1e-12)
+        mu = (s_ok.sum(0) - s_ok) / (ns - 1)                                   # leave-one-out
+        var = ((s_ok ** 2).sum(0) - s_ok ** 2 - (ns - 1) * mu ** 2) / (ns - 2)
+        z[succ] = (s_ok - mu) / (np.sqrt(np.maximum(var, 0.0)) + 1e-12)
+        h = w // 2
+        out["max_z"][idx], out["mean_z"][idx] = z.max(1), z.mean(1)
+        out["late_mean"][idx] = r[:, h:].mean(1)
+        out["late_minus_early"][idx] = r[:, h:].mean(1) - r[:, :h].mean(1)
+    return out
 
 
 # ----------------------------------------------------------------------------- report
@@ -221,6 +258,32 @@ def analyse(rows, windows, n_boot=2000, n_noise=200, seed=0, kmax=24):
             counts[name] = np.bincount(am, minlength=w).tolist()
         res["argmax"][t] = counts
         lines.append(f"| {t} | {w} | {' '.join(map(str, counts['fail']))} | {' '.join(map(str, counts['success']))} |")
+
+    # ---- post hoc: scores inside the fixed window that take the chunk index into account
+    tasks = sorted(set(task))
+    extra = {"max_t1": windowed([np.asarray(r["r"], float) for r in rows], np.max, "fixed", w_task)[0],
+             "mean_t1": windowed([np.asarray(r["r"], float) for r in rows], np.mean, "fixed", w_task)[0],
+             **time_aware_scores(rows, task, fail, windows)}
+    res["time_aware"] = {}
+    lines += ["", "post hoc (defined after the per-chunk tables of the registered Mixed data were seen); same-task, fixed W_g:", "",
+              "| score | " + " | ".join(tasks) + " | all tasks (same-task pairs) |", "|---|" + "---|" * (len(tasks) + 1)]
+    for name, score in extra.items():
+        keep = ~np.isnan(score)
+        cells, by_task = [], {}
+        for t in tasks:
+            _, _, m, pairs = pair_matrices(score, fail, task, keep & (task == t), True)
+            by_task[t] = auroc_pairs(m, pairs)
+            cells.append("-" if np.isnan(by_task[t]) else f"{by_task[t]:.3f}")
+        f, s_, m, pairs = pair_matrices(score, fail, task, keep, True)
+        value, lo, hi = auroc_pairs(m, pairs), float("nan"), float("nan")
+        if weights is not None and pairs.sum():
+            v = auroc_pairs(m, pairs, weights[True][:, f], weights[True][:, s_])
+            v = v[~np.isnan(v)]
+            if len(v):
+                lo, hi = (float(x) for x in np.percentile(v, [2.5, 97.5]))
+        res["time_aware"][name] = {"auroc": value, "ci": (lo, hi), "pairs": int(pairs.sum()), "by_task": by_task}
+        total = "-" if np.isnan(value) else f"{value:.3f}" + ("" if np.isnan(lo) else f" [{lo:.3f}, {hi:.3f}]")
+        lines.append(f"| {name}{' (reference)' if name in SCORES else ''} | " + " | ".join(cells) + f" | {total} |")
     return lines, res
 
 

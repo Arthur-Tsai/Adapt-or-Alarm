@@ -2,7 +2,7 @@
 
 > **性質**：exploratory。`docs/plan_revision_2026-12-10.md` 第 3 節的 D2。只用已錄好、G0-Mixed 已判定過的資料，沒有新的錄製，也不改任何已登錄的判定。
 > **資料**：登錄的 Mixed，4 個任務 × 80 個 episode（179 個失敗），和 G0-Mixed 判定用的是同一份。**Clean 的部分還沒跑**（等 C；B 只有一個任務的 Clean）。
-> **執行**：`wam-research/analysis/eval_pitfalls.py`（commit `6e72d46`），由 B 在有資料的機器上執行（PR #25，12/11），CPU。A 手上沒有登錄的資料。
+> **執行**：`wam-research/analysis/eval_pitfalls.py`，由 B 在有資料的機器上執行兩次（PR #25，12/11，commit `6e72d46` 與 `fd567e9`；第二次多了第 4.2、4.3 節的兩張表，原本的表逐字相同），CPU。A 手上沒有登錄的資料。
 > **檢查點**：表中粗體兩格與 `wam-research/results/g0_mixed_2026-12-08.md` 完全一致（0.602 [0.540, 0.660]、0.580 [0.511, 0.647]）。
 
 ## 1. 問題與做法
@@ -75,6 +75,7 @@
 - mean_t1 不是事先登錄的指標，0.631 [0.569, 0.693] 只能當 exploratory 結果。
 
 ## 4. 逐 chunk 的觀察（post hoc，沒有 CI）
+### 4.1 四個任務合計
 只用第 k 個 residual、只比同任務、只納入還有 r_k 的 episode：
 
 | k | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 |
@@ -89,17 +90,53 @@
 - **解讀時要小心**：
   - k ≥ 6 之後成功的 episode 陸續結束，剩下的 pair 主要來自 open_microwave 與 place_dual_shoes，和前幾個 chunk 不是同一群 episode。
   - 這是看過資料後才挑出來的區間，一次看了 24 個 chunk，沒有 CI，不能當作正式結果。
-- 這和固定 window 的 max_t1 只有 0.580 並不矛盾，但提出一個可以檢查的假設：**window 內的最大值是否多半落在前幾個 chunk**（那裡每個 episode 的 residual 都偏高、但沒有失敗資訊），把後面有訊號的 chunk 蓋掉。程式已加上兩張表來檢查（各任務逐 chunk 的平均 residual，以及 window 最大值落在第幾個 chunk），**還沒有在登錄的資料上跑**。
+- 這和固定 window 的 max_t1 只有 0.580 並不矛盾，但提出一個假設：window 內的最大值被「每個 episode 都偏高、但沒有失敗資訊」的 chunk 決定，把有訊號的 chunk 蓋掉。下面兩小節是為了檢查這個假設而加的（看過 4.1 之後才加，post hoc）。
+
+### 4.2 各任務逐 chunk：失敗與成功的平均 residual，與單一 chunk 的 AUROC
+
+| 任務（W_g） | k = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| open_microwave（10） | 0.455 | 0.354 | 0.381 | 0.291 | 0.416 | 0.727 | 0.776 | 0.784 | 0.823 | 0.874 | (0.842) |
+| stamp_seal（6） | 0.502 | 0.407 | 0.545 | 0.585 | 0.603 | 0.664 | (0.619) | (0.494) | | | |
+| move_stapler_pad（7） | 0.480 | 0.503 | 0.474 | 0.490 | 0.658 | 0.599 | 0.496 | (0.612) | (0.630) | | |
+| place_dual_shoes（11） | 0.598 | 0.474 | 0.555 | 0.584 | 0.590 | 0.630 | 0.518 | 0.551 | 0.544 | 0.619 | 0.620 |
+
+括號 = window 之外，成功的 episode 已經開始結束（open_microwave k = 10 剩 28/30，stamp_seal k = 6 剩 19/37、k = 7 剩 8/37，move_stapler_pad k = 7 剩 17/36、k = 8 剩 10/36）。window 之內每個任務的 episode 數固定，沒有存活偏差。
+
+- **open_microwave 在 k = 5 到 9 單一 chunk 有 0.73–0.87**（50 個失敗、30 個成功，全部都還在跑），但這個任務登錄的固定 window 分數只有 0.536。
+- open_microwave 的前幾個 chunk 方向相反：k = 1 到 4 是 0.29–0.42，也就是**失敗的 episode residual 比較低**。這時候失敗多半還沒發生，所以 residual 的高低也反映了和「之後會不會失敗」相關的其他因素（例如初始場景的擺放）。這一點沒有驗證。
+- 平均 residual 的差距很小：open_microwave 在 k = 5 到 9，失敗是 0.273–0.284、成功是 0.257–0.264。相比之下，同一個任務內 residual 隨時間的起伏更大（place_dual_shoes 的成功 episode 從 k = 0 的 0.225 升到 k = 4 的 0.300，k = 6 降到 0.267，k = 8 又到 0.303）。**時間造成的變化比成敗造成的差距大。**
+- stamp_seal 在 k = 3 到 5 有 0.59–0.66，move_stapler_pad 只有 k = 4（0.658）與 k = 5（0.599）高於 0.5，place_dual_shoes 沒有明顯的型態（0.47–0.63）。
+
+### 4.3 window 內的最大值落在第幾個 chunk（各 chunk 的 episode 數）
+
+| 任務 | W_g | 失敗（k = 0, 1, …） | 成功 |
+|---|---|---|---|
+| open_microwave | 10 | 6 1 0 1 5 2 8 9 8 10 | 10 4 3 3 4 3 1 1 0 1 |
+| stamp_seal | 6 | 6 3 0 3 21 10 | 12 8 0 3 12 2 |
+| move_stapler_pad | 7 | 0 2 0 1 21 13 7 | 1 2 0 3 9 11 6 |
+| place_dual_shoes | 11 | 0 0 0 0 10 10 0 2 12 7 1 | 0 0 0 0 12 9 1 1 11 2 0 |
+
+- **open_microwave**：成功的 episode 最大值多半在最前面（k ≤ 2 佔 17/30），失敗的多半在後面（k ≥ 6 佔 35/50）。取最大值等於拿成功 episode 開頭的 residual 去比失敗 episode 後段的 residual，而開頭的 residual 本來就高（k = 0 的平均 0.279，和失敗 episode 後段的 0.28 差不多），所以分不開。4.1 的假設在這個任務上成立。
+- **stamp_seal**：類似但較弱（成功的 k ≤ 1 佔 20/37，失敗的 k = 4、5 佔 31/43）。
+- **place_dual_shoes、move_stapler_pad**：成功與失敗的最大值落在同樣的 chunk（k = 4、5、8、9；k = 4 到 6），那是任務本身 residual 偏高的時段。
+
+### 4.4 這一節能說與不能說的
+- 能說：在這份資料上，「window 內取最大值」會被任務自己的時間起伏主導；open_microwave 的 residual 在失敗發生後確實比較高，只是被最大值蓋掉。
+- 不能說：residual 換一種算法就能通過 G0-Mixed。4.2、4.3 是看過資料後才做的，挑哪個任務、哪些 chunk 都是事後的；G0-Mixed 的判定（未通過）不變。
+- 程式已加上幾個「考慮 chunk 位置」的分數（各 chunk 對同任務成功 episode 做 z-score 後取最大值或平均、window 後半的平均、後半減前半），同樣固定 W_g、只比同任務。**定義寫在看到它們的結果之前，但在看過 4.2、4.3 之後**，所以仍是 post hoc；還沒有在登錄的資料上跑。即使數字變高，也需要在沒有用來定義它們的資料上確認（例如 Inject 或新的 seed）才算數。
 
 ## 5. 對報告與後續實驗的建議（A 的建議，不是決定）
 1. 任何「每個 episode 取最大值」的數字，都和同一種評估方式下的 `null_length`、`null_noise_max` 並列；對照分數不是 0.5 的那一欄不拿來當結論。
 2. 主要數字用同任務、固定 window、排除不足的 episode（G0-Mixed 已經這樣登錄）。
 3. G0-Inject 用事件對齊的固定 window，正類與負類的 residual 個數相同，並排除事件後 residual 不足的 Clean episode；這樣 3.2 的問題不會出現。可行性檢查的長度資料顯示，從 r_{k_e − 1} 起算 3 個時幾乎所有 Clean 成功 episode 都湊得滿。
 4. RQ1 的串流分析（No-TTT 對 Naive-TTT）兩邊用同一批 episode 與同一個 window，長度的影響會在差值中抵消；但各自的 AUROC 絕對值仍要照第 1、2 點報。
+5. **G0-Inject 建議加一項同 seed 配對的比較**（一併報告，不影響判定）：Inject 的每個 episode 和同 seed 的 Clean 場景相同、事件前逐 chunk 完全相同（兩台機器都驗證過同 seed 可重現），事件步 s 也相同。所以可以直接算每個 seed 的「Inject window 分數 − Clean window 分數」，報告差值為正的比例。這樣 4.2 的兩個干擾（residual 隨時間的起伏、初始場景的差異）都由設計消掉，不需要靠 AUROC 跨 episode 比較。限制：只有 Clean 那一邊在 window 內還在跑的 seed 才能配對。
+6. 若之後要把 residual 當 monitor 用，threshold 應該隨時間而定（各 chunk 各自校準），而不是整個 episode 用同一個值；4.2 顯示同一個任務內 residual 的基準隨 chunk 變動的幅度大於成敗的差距。
 
 ## 6. 限制與沒有做的
 - **Clean 還沒跑**（G0 在 Clean 上的 0.481 屬於哪一種情況還不知道）。
-- 第 4 節的兩張檢查表還沒有在登錄的資料上跑。
+- 4.4 提到的「考慮 chunk 位置」的分數還沒有在登錄的資料上跑。
 - 全部是 exploratory：沒有事先登錄，1 個 policy seed，逐 chunk 的數字沒有 CI。
 - 沒有驗證 3.3 的機制（機器人是否停住）；那是 D3 的範圍。
 - 只處理 episode 層級的 AUROC，沒有處理逐時間點的警報評估（detection delay、false alarm rate）。
