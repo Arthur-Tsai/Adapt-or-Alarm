@@ -5,6 +5,7 @@
 #   OUT=/local/disk/tuning TASKS="stamp_seal" N=20 bash scripts/tune_perturb.sh
 #
 # Conditions (CONDS, space separated):  clean | shift:<level> | onset:<level> | mixed:<level>:<sigma>
+#                                       | inject:<displace|release>
 # Run inside tmux with the wam environment active and ROBOTWIN_ROOT, VLA_ROOT and
 # CUDA_VISIBLE_DEVICES (exactly one GPU) set. Runs are sequential and resumable: rerunning
 # the same command continues where it stopped. These are provisional settings, not formal data.
@@ -26,6 +27,9 @@ for task in $TASKS; do
   for cond in $CONDS; do
     IFS=: read -r scen level sigma <<<"$cond"
     tag=$scen; extra=()
+    if [ "$scen" = inject ]; then   # inject:<event>, e.g. inject:displace
+      tag+="_$level"; extra+=(--inject_event "$level"); level=""
+    fi
     if [ -n "${level:-}" ]; then tag+="_L$level"; extra+=(--image_level "$level"); fi
     if [ -n "${sigma:-}" ]; then tag+="_s$sigma"; extra+=(--action_sigma "$sigma"); fi
     log="$OUT/logs/${tag}__${task}.log"
