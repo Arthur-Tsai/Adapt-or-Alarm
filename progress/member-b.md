@@ -15,6 +15,12 @@
 ## 紀錄
 （新的寫在最上面）
 
+### 2026-12-11（凌晨）｜PR #25 重跑、b/replay 開 PR、G2-Inject 草稿
+- PR #25（D2）：用 A 的新版 `fd567e9` 在 Mixed 上重跑，原本的表逐字相同，新增逐 chunk 與 window 最大值位置兩張表，貼在 PR 上（exploratory）。
+- **PR #26**：`b/replay` 合併 main（`results.tsv` 保留兩邊）後開 PR 合併進 main，A 或 C 任一位 review 即可；合併不代表同意 G2-Mixed 標準。
+- **G2-Inject 判定標準草稿**：`docs/g2_inject_criteria.md`，**只在本機，尚未 commit**。window、正負類依附 G0-Inject 判定標準檔；串流為 80 Clean + 80 Inject 交錯、order seed 1–3；判定沿用 G2。待決定：登錄時機（建議錄 Inject 前）、order seed 數、前三個任務的資料怎麼取得（建議 C 經 HF 傳）。
+- **下一步**：決定上面三點後 commit 草稿並在 #9 請 A、C 確認；C 回覆 #9 後算 G2-Mixed；實作 replay 的兩 scenario 交錯與 `g2_inject_eval.py`。
+
 ### 2026-12-08～12-10｜replay 框架、lr 選擇、G2-Mixed 登錄與串流、確定性檢查
 - **replay 框架**（`wam-research/replay/`，分支 `b/replay`，#7）：No-TTT 與 Naive-TTT 的 offline replay。residual 代入實際執行的動作、flow time t = 1 重算；Naive-TTT 的分數是更新前的 residual。測試 `tests/test_replay.py`（7 個）。
   - 檢查（`results.tsv` 的 `b_replay_check`、`b_ttt_probe`、`b_replay_smoke`）：重算的特徵與錄製時一致（cos 1.00000）；adapter 全部更新時 lr ≥ 1e-3 會發散，改成只更新 64 個 query。
