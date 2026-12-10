@@ -39,9 +39,25 @@ class Dyn:
         return self.v
 
 
+class Box:
+    """Physics component with collision shapes: a box of the given half sizes around the entity
+    (or a fixed box when it stands for a robot link)."""
+
+    def __init__(self, half, entity=None, centre=None, shapes=1):
+        self.half, self.entity, self.centre, self.shapes = np.array(half, float), entity, centre, shapes
+
+    def get_collision_shapes(self):
+        return [object()] * self.shapes
+
+    def compute_global_aabb_tight(self):
+        c = np.array(self.centre, float) if self.entity is None else self.entity.get_pose().p
+        return np.array([c - self.half, c + self.half])
+
+
 class Entity:
-    def __init__(self, p, q=(0.5, 0.5, -0.5, -0.5), dynamic=True):
+    def __init__(self, p, q=(0.5, 0.5, -0.5, -0.5), dynamic=True, half=None):
         self._pose, self.dyn = Pose(p, q), (Dyn() if dynamic else None)
+        self.box = Box(half, entity=self) if half is not None else None
 
     def get_pose(self):
         return self._pose
@@ -50,7 +66,15 @@ class Entity:
         self._pose = pose
 
     def get_components(self):
-        return [object()] + ([self.dyn] if self.dyn else [])
+        return [object()] + ([self.dyn] if self.dyn else []) + ([self.box] if self.box else [])
+
+
+class Arm:  # sapien articulation: get_links() returns the link components
+    def __init__(self, links):
+        self.links = links
+
+    def get_links(self):
+        return self.links
 
 
 class Wrapper:  # RoboTwin Actor: the sapien entity is in .actor
@@ -200,6 +224,52 @@ def test_displace_respects_table_limits_and_clearance():
     assert np.array_equal(env.seal.actor.get_pose().p, [0.3, 0.0, 0.76])
 
 
+def test_displace_leaves_the_bounding_boxes_of_robot_links_and_obstacles():
+    """A shoe held in a closed gripper: the fingers are inside its bounding box, so a short
+    displacement would leave the two overlapping (in the simulator the shoe is then shot away)."""
+    shoe_half, finger_half = [0.05, 0.13, 0.04], [0.02, 0.02, 0.06]
+    extended = 0
+    for seed in range(100000, 100080):
+        env = Env(left_shoe=Wrapper([-0.25, 0.0, 0.78], half=shoe_half),
+                  right_shoe=Wrapper([0.25, 0.0, 0.78], half=shoe_half),
+                  shoe_box=Wrapper([0.0, -0.13, 0.78], dynamic=False, half=[0.12, 0.08, 0.05]))
+        env.robot = Robot(left=(-0.25, 0.0, 0.85), right=(0.25, 0.0, 0.85), grip=(0.0, 0.0))
+        fingers = [Box(finger_half, centre=[x, 0.0, 0.80]) for x in (-0.25, 0.25)]
+        no_shape = Box([9, 9, 9], centre=[0, 0, 0.8], shapes=0)      # a link without collision shapes
+        far_up = Box([0.5, 0.5, 0.05], centre=[0.0, 0.0, 1.2])       # an arm link high above the table
+        env.robot.left_entity = Arm([fingers[0], no_shape, far_up])
+        env.robot.right_entity = Arm([fingers[1]])
+        inj = _run_until_event(I.EpisodeInjector(_cfg(), seed=seed, step_lim=STEP_LIM, task="place_dual_shoes"), env)
+        assert inj.applied and inj.info["boxes_checked"] == 5       # 3 link boxes + other shoe + shoe box
+        name = inj.info["object"]
+        moved = getattr(env, name).actor
+        own = moved.box.compute_global_aabb_tight()
+        others = [f.compute_global_aabb_tight() for f in fingers] + [
+            getattr(env, o).actor.box.compute_global_aabb_tight()
+            for o in ("left_shoe", "right_shoe", "shoe_box") if o != name]
+        assert not any(I._overlap(own, b, 0.01 - 1e-9) for b in others)
+        d = float(np.linalg.norm(moved.get_pose().p[:2] - [(-0.25 if name == "left_shoe" else 0.25), 0.0]))
+        assert abs(d - inj.info["dist"]) < 1e-3 and 0.05 <= inj.info["dist_drawn"] <= 0.10
+        assert inj.info["dist_drawn"] - 1e-9 <= inj.info["dist"] <= 0.20 + 1e-9
+        k = (inj.info["dist"] - inj.info["dist_drawn"]) / 0.01
+        assert abs(k - round(k)) < 1e-2                              # whole steps of dist_step
+        extended += inj.info["dist"] > inj.info["dist_drawn"] + 1e-6
+        assert moved.get_pose().p[2] == 0.78
+    assert extended > 40          # in most directions 5-10 cm is not enough to clear the fingers
+    # one articulation for both arms is not counted twice; no boxes -> the old behaviour
+    arm = Arm([Box(finger_half, centre=[0.1, 0.0, 0.8])])
+    env = Env(seal=Wrapper([0.1, 0.0, 0.76], half=[0.02, 0.02, 0.03]))
+    env.robot.left_entity = env.robot.right_entity = arm
+    inj = _run_until_event(I.EpisodeInjector(_cfg(), seed=100001, step_lim=STEP_LIM, task="stamp_seal"), env)
+    assert inj.applied and inj.info["boxes_checked"] == 1
+    env = Env(seal=Wrapper([0.1, 0.0, 0.76]))
+    env.robot.left_entity = env.robot.right_entity = arm
+    inj = _run_until_event(I.EpisodeInjector(_cfg(), seed=100001, step_lim=STEP_LIM, task="stamp_seal"), env)
+    assert inj.applied and inj.info["boxes_checked"] == 0 and inj.info["dist"] == inj.info["dist_drawn"]
+    assert I._overlap(np.array([[0, 0, 0], [1, 1, 1]]), np.array([[1.005, 0, 0], [2, 1, 1]]), 0.01)
+    assert not I._overlap(np.array([[0, 0, 0], [1, 1, 1]]), np.array([[1.02, 0, 0], [2, 1, 1]]), 0.01)
+
+
 def test_articulated_task_joint_reset_or_skip():
     env = Env(microwave=Wrapper([0, 0.2, 0.8]))
     env.microwave.actor = Articulation([0.0])
@@ -280,7 +350,7 @@ def test_config_files_and_resolved():
         except ValueError:
             continue
         raise AssertionError(f"{bad} should be rejected")
-    for bad in (dict(dist_lo=0.2, dist_hi=0.1), dict(articulated="teleport")):
+    for bad in (dict(dist_lo=0.2, dist_hi=0.1), dict(dist_hi=0.3), dict(dist_step=0), dict(articulated="teleport")):
         try:
             I.DisplaceParams(**bad)
         except ValueError:

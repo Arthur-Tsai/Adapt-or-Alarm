@@ -13,6 +13,10 @@ event: displace
 
 # displace: move the task object horizontally; height and orientation kept, velocity zeroed.
 #   dist_lo / dist_hi : distance range in metres, direction uniform in [0, 2 pi)
+#   dist_max / dist_step : if the object's bounding box would overlap a robot link or another
+#                       task object at the drawn distance (e.g. it is held in a closed gripper),
+#                       the distance grows by dist_step along the same direction, up to dist_max
+#   margin            : gap kept between the bounding boxes
 #   clearance         : horizontal distance kept from both grippers and from other task objects
 #   xlim / ylim       : allowed area relative to the table centre (the table is 1.2 x 0.7 m)
 #   articulated       : open_microwave has no free object. skip = no event there;
@@ -20,6 +24,9 @@ event: displace
 displace:
   dist_lo: 0.05
   dist_hi: 0.10
+  dist_max: 0.20
+  dist_step: 0.01
+  margin: 0.01
   clearance: 0.06
   xlim: [-0.45, 0.45]
   ylim: [-0.28, 0.25]

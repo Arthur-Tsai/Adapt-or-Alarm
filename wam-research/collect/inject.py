@@ -3,7 +3,11 @@
 A Clean episode in which one physical event happens at control step s:
 
   displace : the task object is moved horizontally by a random distance in a random direction
-             (its height and orientation are kept, its velocity is set to zero). On a task whose
+             (its height and orientation are kept, its velocity is set to zero). The new place
+             must be free: the object's bounding box may not overlap a robot link or another
+             task object there. If it does (typically the object is in a closed gripper and the
+             drawn distance is shorter than the object), the distance is increased in steps of
+             `dist_step` along the same direction, up to `dist_max`. On a task whose
              object is an articulation with a fixed base (open_microwave) there is nothing to
              move; with `displace.articulated: joint_reset` the joint is put back to the angle
              it had at the start of the episode instead, and the meta says so.
@@ -54,14 +58,18 @@ TASK_OBSTACLES = {
 class DisplaceParams:
     dist_lo: float = 0.05     # m
     dist_hi: float = 0.10     # m
+    dist_max: float = 0.20    # m, a blocked draw is extended along its direction up to this
+    dist_step: float = 0.01   # m
     clearance: float = 0.06   # m, horizontal distance kept from the grippers and the obstacles
+    margin: float = 0.01      # m, gap kept between the object's bounding box and other boxes
     xlim: Tuple[float, float] = (-0.45, 0.45)   # m, allowed area on the table (table is 1.2 x 0.7)
     ylim: Tuple[float, float] = (-0.28, 0.25)
     max_tries: int = 32
     articulated: str = "skip"  # what to do on a task without a free object: "skip" | "joint_reset"
 
     def __post_init__(self):
-        if not 0 < self.dist_lo <= self.dist_hi or self.clearance < 0 or self.max_tries < 1:
+        if (not 0 < self.dist_lo <= self.dist_hi <= self.dist_max or self.dist_step <= 0
+                or self.clearance < 0 or self.margin < 0 or self.max_tries < 1):
             raise ValueError(f"invalid displace params: {self}")
         if self.articulated not in ("skip", "joint_reset"):
             raise ValueError(f"displace.articulated must be skip or joint_reset, got {self.articulated!r}")
@@ -156,6 +164,40 @@ class _Body:
         c = self._dynamic()
         return float(np.linalg.norm(c.get_linear_velocity())) if c is not None else 0.0
 
+    def aabb(self) -> Optional[np.ndarray]:
+        return _aabb(self.entity)
+
+
+def _aabb(obj) -> Optional[np.ndarray]:
+    """World-frame bounding box, shape (2, 3), of the collision shapes of a physics component
+    (e.g. an articulation link) or of an entity; None if it has none."""
+    comps = [obj] if hasattr(obj, "compute_global_aabb_tight") else list(getattr(obj, "get_components", lambda: [])())
+    for c in comps:
+        if not hasattr(c, "compute_global_aabb_tight"):
+            continue
+        if hasattr(c, "get_collision_shapes") and not c.get_collision_shapes():
+            continue
+        box = np.asarray(c.compute_global_aabb_tight(), dtype=np.float64).reshape(2, 3)
+        if np.all(np.isfinite(box)) and np.all(box[1] >= box[0]):
+            return box
+    return None
+
+
+def _robot_boxes(env) -> list:
+    """Bounding boxes of all links of both arms (one articulation for a dual-arm embodiment)."""
+    boxes, seen = [], set()
+    for name in ("left_entity", "right_entity"):
+        art = getattr(env.robot, name, None)
+        if art is None or id(art) in seen:
+            continue
+        seen.add(id(art))
+        boxes += [b for b in map(_aabb, art.get_links()) if b is not None]
+    return boxes
+
+
+def _overlap(a: np.ndarray, b: np.ndarray, margin: float) -> bool:
+    return bool(np.all(a[0] - margin < b[1]) and np.all(b[0] - margin < a[1]))
+
 
 def _gripper_xy(env) -> list:
     return [np.asarray(f(), dtype=np.float64)[:2]
@@ -220,24 +262,37 @@ class EpisodeInjector:
         body = _Body(getattr(env, name))
         start = body.xyz()
         bias = np.asarray(getattr(env, "table_xy_bias", [0.0, 0.0]), dtype=np.float64)
-        keep_off = _gripper_xy(env) + [_Body(getattr(env, o)).xyz()[:2]
-                                       for o in TASK_OBSTACLES.get(self.task, ()) if o != name]
-        self.info.update(variant="object", object=name, pos_before=np.round(start, 4).tolist())
-        for n_try in range(1, p.max_tries + 1):
-            ang = self._rng_event.uniform(0.0, 2.0 * np.pi)
-            dist = self._rng_event.uniform(p.dist_lo, p.dist_hi)
-            xy = start[:2] + dist * np.array([np.cos(ang), np.sin(ang)])
+        others = [_Body(getattr(env, o)) for o in TASK_OBSTACLES.get(self.task, ()) if o != name]
+        keep_off = _gripper_xy(env) + [o.xyz()[:2] for o in others]
+        own = body.aabb()
+        boxes = [] if own is None else _robot_boxes(env) + [b for b in (o.aabb() for o in others) if b is not None]
+        self.info.update(variant="object", object=name, pos_before=np.round(start, 4).tolist(),
+                         boxes_checked=len(boxes))
+
+        def free(xy) -> bool:
             rel = xy - bias
             if not (p.xlim[0] <= rel[0] <= p.xlim[1] and p.ylim[0] <= rel[1] <= p.ylim[1]):
-                continue
+                return False
             if any(np.linalg.norm(xy - k) < p.clearance for k in keep_off):
+                return False
+            shift = np.array([xy[0] - start[0], xy[1] - start[1], 0.0])
+            return not any(_overlap(own + shift, b, p.margin) for b in boxes)
+
+        for n_try in range(1, p.max_tries + 1):
+            ang = self._rng_event.uniform(0.0, 2.0 * np.pi)
+            drawn = self._rng_event.uniform(p.dist_lo, p.dist_hi)
+            unit = np.array([np.cos(ang), np.sin(ang)])
+            n_ext = int(np.floor((p.dist_max - drawn) / p.dist_step + 1e-9))
+            dist = next((d for d in (drawn + i * p.dist_step for i in range(n_ext + 1))
+                         if free(start[:2] + d * unit)), None)
+            if dist is None:
                 continue
-            target = np.array([xy[0], xy[1], start[2]])
+            target = np.array([*(start[:2] + dist * unit), start[2]])
             body.teleport(target)
             self._watch = body
             self.applied = True
             self.info.update(pos_after=np.round(target, 4).tolist(), dist=round(float(dist), 4),
-                             angle=round(float(ang), 4), tries=n_try,
+                             dist_drawn=round(float(drawn), 4), angle=round(float(ang), 4), tries=n_try,
                              max_speed=0.0, z_min=float(target[2]), z_max=float(target[2]))
             return
         self.info["skipped"] = f"no free spot for {name} in {p.max_tries} tries"
