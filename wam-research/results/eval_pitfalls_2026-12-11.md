@@ -2,7 +2,7 @@
 
 > **性質**：exploratory。`docs/plan_revision_2026-12-10.md` 第 3 節的 D2。只用已錄好、G0-Mixed 已判定過的資料，沒有新的錄製，也不改任何已登錄的判定。
 > **資料**：登錄的 Mixed，4 個任務 × 80 個 episode（179 個失敗），和 G0-Mixed 判定用的是同一份。**Clean 的部分還沒跑**（等 C；B 只有一個任務的 Clean）。
-> **執行**：`wam-research/analysis/eval_pitfalls.py`，由 B 在有資料的機器上執行兩次（PR #25，12/11，commit `6e72d46` 與 `fd567e9`；第二次多了第 4.2、4.3 節的兩張表，原本的表逐字相同），CPU。A 手上沒有登錄的資料。
+> **執行**：`wam-research/analysis/eval_pitfalls.py`，由 B 在有資料的機器上執行三次（PR #25，12/11，commit `6e72d46`、`fd567e9`、`9b35c46`；第二次多了第 4.2、4.3 節的兩張表，第三次多了第 4.5 節的表，原本的表每次都逐字相同），CPU。A 手上沒有登錄的資料。
 > **檢查點**：表中粗體兩格與 `wam-research/results/g0_mixed_2026-12-08.md` 完全一致（0.602 [0.540, 0.660]、0.580 [0.511, 0.647]）。
 
 ## 1. 問題與做法
@@ -124,7 +124,32 @@
 ### 4.4 這一節能說與不能說的
 - 能說：在這份資料上，「window 內取最大值」會被任務自己的時間起伏主導；open_microwave 的 residual 在失敗發生後確實比較高，只是被最大值蓋掉。
 - 不能說：residual 換一種算法就能通過 G0-Mixed。4.2、4.3 是看過資料後才做的，挑哪個任務、哪些 chunk 都是事後的；G0-Mixed 的判定（未通過）不變。
-- 程式已加上幾個「考慮 chunk 位置」的分數（各 chunk 對同任務成功 episode 做 z-score 後取最大值或平均、window 後半的平均、後半減前半），同樣固定 W_g、只比同任務。**定義寫在看到它們的結果之前，但在看過 4.2、4.3 之後**，所以仍是 post hoc；還沒有在登錄的資料上跑。即使數字變高，也需要在沒有用來定義它們的資料上確認（例如 Inject 或新的 seed）才算數。
+- 程式已加上幾個「考慮 chunk 位置」的分數（各 chunk 對同任務成功 episode 做 z-score 後取最大值或平均、window 後半的平均、後半減前半），同樣固定 W_g、只比同任務。**定義寫在看到它們的結果之前，但在看過 4.2、4.3 之後**，所以仍是 post hoc。結果在 4.5；數字變高，但需要在沒有用來定義它們的資料上確認（例如 Inject 或新的 seed）才算數。
+
+### 4.5 考慮 chunk 位置的分數（post hoc）
+同樣固定 W_g、只比同任務、只納入還在跑的 episode。定義在 `eval_pitfalls.py`（commit `9b35c46`），寫在看到這張表之前、看過 4.2 與 4.3 之後：
+- `max_z` / `mean_z`：每個 chunk 的 residual，對同任務成功 episode 在同一個 chunk 的平均與標準差做 z-score（成功的 episode 用 leave-one-out），再取 window 內的最大值／平均。
+- `late_mean`：window 後半（k = floor(W_g / 2) 到 W_g − 1）的平均 residual。
+- `late_minus_early`：後半的平均減前半的平均。
+
+| 分數 | move_stapler_pad | open_microwave | place_dual_shoes | stamp_seal | 四個任務（same-task pair，95% CI） |
+|---|---|---|---|---|---|
+| max_t1（登錄的分數，對照） | 0.610 | 0.536 | 0.542 | 0.630 | 0.580 [0.511, 0.647] |
+| mean_t1（對照） | 0.568 | 0.657 | 0.651 | 0.642 | 0.631 [0.569, 0.693] |
+| max_z | 0.556 | 0.717 | 0.491 | 0.651 | 0.605 [0.541, 0.666] |
+| mean_z | 0.538 | 0.747 | 0.622 | 0.639 | 0.638 [0.576, 0.701] |
+| late_mean | 0.617 | 0.890 | 0.634 | 0.698 | 0.711 [0.653, 0.766] |
+| late_minus_early | 0.616 | 0.888 | 0.580 | 0.701 | 0.697 [0.636, 0.756] |
+
+- **window 後半的平均是 0.711 [0.653, 0.766]**，比登錄的 max_t1（0.580）高 0.13。這種評估方式下，residual 個數與純雜訊的對照分數都是 0.50（第 2 節的 `same_fixed` 欄），所以這個差距不是長度造成的。
+- 主要來自 open_microwave（0.890）。其餘三個任務是 0.62–0.70，依 pair 數加權後為 0.651（由表中數字換算，沒有 CI）。
+- 對每個 chunk 做 z-score 幾乎沒有幫助（`mean_z` 0.638 對 `mean_t1` 0.631）。分數變高是因為**不看 window 的前半**：前半沒有訊號，open_microwave 的前半甚至方向相反（4.2）。
+- `late_minus_early` 與 `late_mean` 相當（0.697 對 0.711），扣掉同一個 episode 前半的水準沒有額外的好處。
+- **這個數字不能當作通過**：
+  - 一共試了 4 個分數，而且「後半」的切法是看過 4.2 之後定的（open_microwave 的訊號正好從 k = 5 = W_g / 2 開始）。CI 沒有反映這個挑選。
+  - 定義與評估用的是同一批 320 個 episode。
+  - G0-Mixed 的判定（未通過）依登錄的分數，不變。
+- 它是一個可以檢驗的假設：**Mixed 下失敗的訊號出現在 window 的後段，取最大值或把前段算進來會把它蓋掉。**檢驗要用沒有參與定義的資料，分數的程式固定在 `9b35c46`，判讀方式在看資料之前定好。
 
 ## 5. 對報告與後續實驗的建議（A 的建議，不是決定）
 1. 任何「每個 episode 取最大值」的數字，都和同一種評估方式下的 `null_length`、`null_noise_max` 並列；對照分數不是 0.5 的那一欄不拿來當結論。
@@ -133,10 +158,11 @@
 4. RQ1 的串流分析（No-TTT 對 Naive-TTT）兩邊用同一批 episode 與同一個 window，長度的影響會在差值中抵消；但各自的 AUROC 絕對值仍要照第 1、2 點報。
 5. **G0-Inject 建議加一項同 seed 配對的比較**（一併報告，不影響判定）：Inject 的每個 episode 和同 seed 的 Clean 場景相同、事件前逐 chunk 完全相同（兩台機器都驗證過同 seed 可重現），事件步 s 也相同。所以可以直接算每個 seed 的「Inject window 分數 − Clean window 分數」，報告差值為正的比例。這樣 4.2 的兩個干擾（residual 隨時間的起伏、初始場景的差異）都由設計消掉，不需要靠 AUROC 跨 episode 比較。限制：只有 Clean 那一邊在 window 內還在跑的 seed 才能配對。
 6. 若之後要把 residual 當 monitor 用，threshold 應該隨時間而定（各 chunk 各自校準），而不是整個 episode 用同一個值；4.2 顯示同一個任務內 residual 的基準隨 chunk 變動的幅度大於成敗的差距。
+7. 4.5 的 `late_mean` 若要寫進報告的結論，需要先在獨立的資料上確認。可用的資料各有限制：Clean、Shift、Onset 已錄好且還沒有用這個分數算過，但失敗類型與 Mixed 不同，沒有重現時不易解讀；Inject 的 window 是事件對齊的，問的不是同一件事；新 seed 的 Mixed 最直接，但要加錄。要不要做、用哪一種，由三人決定。
 
 ## 6. 限制與沒有做的
 - **Clean 還沒跑**（G0 在 Clean 上的 0.481 屬於哪一種情況還不知道）。
-- 4.4 提到的「考慮 chunk 位置」的分數還沒有在登錄的資料上跑。
+- 4.5 的分數是 post hoc，沒有獨立資料的確認。
 - 全部是 exploratory：沒有事先登錄，1 個 policy seed，逐 chunk 的數字沒有 CI。
 - 沒有驗證 3.3 的機制（機器人是否停住）；那是 D3 的範圍。
 - 只處理 episode 層級的 AUROC，沒有處理逐時間點的警報評估（detection delay、false alarm rate）。
