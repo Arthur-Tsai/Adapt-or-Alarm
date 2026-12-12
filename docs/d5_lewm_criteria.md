@@ -1,6 +1,7 @@
 # D5：LeWorldModel 上的 G0 式檢查 — decision criteria（pre-registered）
 
-> **狀態**：成員 A 提議（2026-12-11）。**尚未定案**：A、B、C 同意並登錄於 `docs/decisions.md` 之後才生效。
+> **狀態**：**定案（2026-12-13 登錄）**。成員 A 提議（2026-12-11，PR #28）；同意：C（12/12）、B（12/12），都在 PR #28。本檔自提議以來內容沒有修改，只改了這一行。
+> **登錄時的狀態**：還沒有錄製任何用於判定的 episode，也沒有對任何 LeWorldModel 資料計算過 AUROC。
 > **規則**：定案之前不錄製用於判定的 episode，也不對任何 LeWorldModel 資料計算 AUROC。定案之後，指標、window、門檻與解讀規則一律不得修改。
 > 起草時已看過的資料只有 pilot（seed 42，每個環境 50 個 episode，見 `wam-research/lewm/README.md`）：成敗、episode 長度，以及 residual 的描述統計。pilot 不納入判定。
 
