@@ -27,9 +27,11 @@
 - **分數**：window 內 3 個 residual 的最大值；novelty 分數同樣是 window 內 3 個 nov 的最大值。
 
 ## 4. 納入規則
-- **正類**：Inject 中失敗、而且 `event_applied` 為真的 episode。
+- **正類**：Inject 中失敗、`event_applied` 為真、而且**同 seed 的 Clean 成功**的 episode，也就是事件把成功變成失敗。
+  - 理由一：事件沒有實際作用的 episode 不該算正類。open_microwave 的 `joint_reset` 在門還沒打開時什麼都不改變，但 `event_applied` 仍是真（可行性檢查 7/20）；這種 episode 與同 seed 的 Clean 逐步相同，它失敗就表示 Clean 也失敗，不是事件造成的。
+  - 理由二：負類只取 Clean 成功的 seed，正類若包含 Clean 本來就失敗的 seed，兩邊的場景不同（可行性檢查的 72 個 Inject 失敗中有 23 個是這種 seed）。加上這個條件後，正類與負類來自同一批「沒有事件時會成功」的場景。
 - **負類**：同任務 Clean 中成功的 episode。
-- Inject 中成功的 episode（例如 open_microwave 事件發生時門還沒打開）與 Clean 中失敗的 episode **不參與判定**，只在第 7 節報告數量。
+- Inject 中成功的 episode（例如 open_microwave 事件發生時門還沒打開）、Clean 中失敗的 episode，以及同 seed 的 Clean 失敗的 Inject 失敗 episode **不參與判定**，只在第 7 節報告數量。
 - **window 完整**：episode 至少要有 r_{k_e + 1}，也就是畫面數 n ≥ k_e + 4，且 k_e ≥ 1。不完整的 episode 不納入，並報告各任務被排除的數量。
 
 ## 5. 前提條件（不看 residual 就能檢查）
@@ -48,12 +50,14 @@
 5. 兩項都成立 → **G0-Inject 通過**。其餘情況 → **未通過**。
 
 ## 7. 一併報告、不影響判定
-1. 各任務的 AUROC（residual、novelty）與正類、負類、被排除的數量；Inject 成功、Clean 失敗的數量。
+1. 各任務的 AUROC（residual、novelty）與正類、負類、被排除的數量；Inject 成功、Clean 失敗的數量；因同 seed 的 Clean 失敗而不算正類的 Inject 失敗數量。
 2. 不含 open_microwave（只有 displace）的三任務合計。open_microwave 的事件是 `joint_reset`，與物體位移不同，報告時分開呈現。
 3. window 的敏感度：W = 1、2、4、5（同樣從 r_{k_e − 1} 起算），以及從 r_{k_e} 起算 W = 3；取平均而非最大值。
 4. 事件前的對照：window 換成 r_{k_e − 4} … r_{k_e − 2}（目標畫面都在事件之前），兩組應接近 0.5；若明顯偏離 0.5，表示 Inject 與 Clean 在事件之前就不同，判定的解讀要附註。
 5. residual 與 novelty 對事件時間的平均曲線（k − k_e = −4 … +4），正類與負類分開畫。
 6. pred_last 的 residual（`g0.py` 的次要分數）。
+7. **同 seed 配對**：對「Inject 是正類、而且同 seed 的 Clean 是負類」的 seed，算 Inject 的 window 分數減 Clean 的 window 分數（同一個 seed、同一個 window）。報告配對數、差值為正的比例與中位數，residual 與 novelty 各一組，並分任務列出。同一個 seed 的兩次執行在事件之前逐步相同，所以這個差值只反映事件的影響，不受場景差異或 residual 隨時間起伏的影響。
+   - 同時報告事件前的對照 window（r_{k_e − 4} … r_{k_e − 2}）上兩次執行分數相同的比例。兩次執行在事件前一致時應為 100%；不是 100% 就表示 Inject 沒有重現同 seed 的 Clean，判定的解讀要附註。
 
 ## 8. 事先寫定的解讀規則
 | 結果 | 解讀 | 後續 |
@@ -69,7 +73,7 @@
 1. **事件是人為的**：Inject 是受控的測試環境，回答「monitor 看得見時會怎樣」，不代表自然失敗。報告中明確說明。
 2. **open_microwave 的事件不同**：`joint_reset` 是門被關回去，不是物體位移；事件發生時門還沒打開的 episode 不受影響、通常成功，不會進入正類。
 3. **displace 的實際距離約 6–20 cm**：被夾住的物體要移較遠才離得開夾爪，可行性檢查已記錄。
-4. **正類與負類來自不同 scenario**：負類是沒有事件的 Clean 成功 episode，所以本指標量的是「有事件而失敗」對「無事件而成功」的區分，不是 Inject 內部的成敗區分（可行性檢查中 displace 的成功率是 0/60，後者做不出來）。
+4. **正類與負類來自不同 scenario**：負類是沒有事件的 Clean 成功 episode，正類是同一批場景（Clean 成功的 seed）加上事件後失敗的 episode，所以本指標量的是「有事件而失敗」對「無事件而成功」的區分，不是 Inject 內部的成敗區分（可行性檢查中 displace 的成功率是 0/60，後者做不出來）。
 5. **novelty 條件的意義**：物體位移本身就會改變畫面，residual 必須比單純的畫面變化更能區分，才算 world model 的預測提供了資訊。
 6. 只有一個 checkpoint、一組事件設定、1 個 policy seed（初步）。
 

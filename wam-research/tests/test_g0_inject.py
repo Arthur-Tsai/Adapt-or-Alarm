@@ -88,9 +88,35 @@ def test_counts_only_reads_jsonl_and_applies_inclusion_rules():
         res = _run(d)
         c = res["counts"]["A"]
         assert c["units"] == 5
-        assert c["pos"] == 2 and c["pos_cut"] == 1 and c["not_applied"] == 1 and c["inj_success"] == 1
+        # seed 5 failed with the event applied, but its Clean twin failed too: not a positive
+        assert c["pos"] == 1 and c["pos_cut"] == 1 and c["pos_cln_fail"] == 1
+        assert c["not_applied"] == 1 and c["inj_success"] == 1
         assert c["neg"] == 2 and c["neg_cut"] == 1 and c["cln_fail"] == 2
         assert "auroc_residual" not in res and res["prerequisite"] is False
+
+
+def test_a_seed_that_fails_without_the_event_is_not_a_positive():
+    """Half of the seeds are hard scenes: Clean fails too, and the residual is high in the window of
+    BOTH runs (a property of the scene, not of the event). The event itself changes nothing. Counting
+    those Inject failures as positives would give 0.75 without any effect of the event."""
+    with tempfile.TemporaryDirectory() as d:
+        s, n = 64, 20
+        k_e = s // 16
+        inj_recs, cln_recs, ia, ca = [], [], {}, {}
+        for i in range(20):
+            seed, hard = 4000 + i, i % 2 == 0
+            r = np.full(n, 0.05)
+            if hard:
+                r[k_e] = 0.3
+            inj_recs.append(_rec("A", seed, False, n, s))
+            cln_recs.append(_rec("A", seed, not hard, n))
+            ia[seed], ca[seed] = _arrays(n, r), _arrays(n, r)   # the two runs are identical
+        _write(d, "inject", "A", inj_recs, ia)
+        _write(d, "clean", "A", cln_recs, ca)
+        res = _run(d, "--confirm_registered")
+        c = res["counts"]["A"]
+        assert c["pos"] == 10 and c["neg"] == 10 and c["pos_cln_fail"] == 10
+        assert res["auroc_residual"] == 0.5
 
 
 def test_window_starts_at_k_e_minus_1():
@@ -149,6 +175,23 @@ def test_bootstrap_is_deterministic_and_paired():
         r1, r2 = _run(d, "--confirm_registered"), _run(d, "--confirm_registered")
         assert r1["ci_residual"] == r2["ci_residual"] and r1["ci_diff"] == r2["ci_diff"]
         assert r1["ci_residual"][0] <= r1["auroc_residual"] <= r1["ci_residual"][1]
+
+
+def test_same_seed_pairs_are_reported():
+    with tempfile.TemporaryDirectory() as d:   # the event raises the residual at k_e; before it the runs agree
+        _scenario(d, inj_spike_at=0)
+        p = _run(d, "--confirm_registered")["paired"]
+        assert p["residual"]["main"] == {"n": 20, "higher": 1.0, "same": 0.0, "median": p["residual"]["main"]["median"]}
+        assert abs(p["residual"]["main"]["median"] - 0.25) < 1e-3
+        assert p["residual"]["pre_event"]["n"] == 20 and p["residual"]["pre_event"]["same"] == 1.0
+        assert p["novelty"]["main"]["higher"] == 0.0 and p["novelty"]["main"]["same"] == 1.0
+    with tempfile.TemporaryDirectory() as d:   # the runs already differ before the event: the check shows it
+        _scenario(d, inj_spike_at=-3)
+        p = _run(d, "--confirm_registered")["paired"]
+        assert p["residual"]["pre_event"]["same"] == 0.0 and p["residual"]["main"]["higher"] == 0.0
+    assert G.paired_summary({})["n"] == 0
+    rows = [("A", 0, True, 0.4), ("A", 0, False, 0.1), ("A", 1, True, 0.2), ("A", 2, False, 0.3)]
+    assert G.paired_diff(rows) == {0: 0.30000000000000004}
 
 
 def test_decision_thresholds():
