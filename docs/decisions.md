@@ -5,6 +5,10 @@
 
 ## 已定案
 
+### 2026-12-12｜Claude 自主權規則生效
+- `docs/autonomy.md` 由草案改為生效。T1 直接做並事後回報；T2 在 issue 公告、24 小時無異議再做；T3（方向、定義、事先登錄的標準、代表成員表態）等真人決定。
+- 同意：A（PR #17 approve）、B（#9，12/9）、C。
+
 ### 2026-12-10｜Inject scenario 的事件設計（`inject_config.yaml` 凍結）
 - **事件**：(a) displace。依 `docs/plan_revision_2026-12-10.md` 4.1 節事先寫好的選擇規則：可行性檢查（每格 20 個 episode，`wam-research/results/inject_feasibility_2026-12-10.md`）中，displace 在四個任務都比同 seed 的 Clean 低 ≥ 30 個百分點（−55 到 −70），加上落點檢查後沒有穿模或彈飛；release 只有 place_dual_shoes 符合（合計 −18）。
 - **displace 的做法**（`wam-research/collect/inject.py`、`inject_config.yaml`）：任務物體水平瞬移，高度與姿態不變、速度歸零；方向均勻隨機，距離先抽 5–10 cm；物體的 bounding box 在落點不能和手臂的任何 link 或其他任務物體重疊（間隔 1 cm），被擋住時沿同方向每次加 1 cm、上限 20 cm，仍不行就重抽方向。實際距離約 6–20 cm，抽到的與實際用的距離都記在 meta。place_dual_shoes 每個 episode 隨機選一隻鞋。
@@ -105,7 +109,7 @@
 - 詳見 `wam-research/notes.md` 的階段 0 紀錄。
 
 ## 待決定
-- **G0-Inject 的判定標準登錄**（12/10，依 `docs/plan_revision_2026-12-10.md` 4.2 節與時程，12/12 前）：把指標、window（A、B 同意從 r_{k_e − 1} 起算 W = 3）、門檻（提議值 0.75、CI 下界 > 0.5、比 novelty 高 ≥ 0.05）與 CI 的算法寫成判定標準檔，錄製前 commit。待 C 確認 window 起點。
+- **G0-Inject 的判定標準登錄**（12/10，依 `docs/plan_revision_2026-12-10.md` 4.2 節與時程，12/12 前）：把指標、window（A、B 同意從 r_{k_e − 1} 起算 W = 3）、門檻（提議值 0.75、CI 下界 > 0.5、比 novelty 高 ≥ 0.05）與 CI 的算法寫成判定標準檔，錄製前 commit。12/12：C 同意 window 起點（PR #24），判定標準草案為 `docs/g0_inject_criteria.md`（判定程式 `wam-research/analysis/g0_inject.py`），待 A、B 同意。
 - **G0-Mixed 未通過後的報告範圍與時程**（提議者：成員 C，12/8，急）：依方向 (1) 撰寫負面結果報告。待決定：(a) A–D 的比較是否全部停止，或保留部分作為「residual 訊號弱時各原則的行為」的補充；(b) 要補做哪些分析支撐負面結果（第 5 節的其他項目、max_t1 − novelty 的長度檢查、各任務差異的原因）；(c) 12/14、12/18 前的分工；(d) 前三個任務的 Shift / Onset 是否還要錄。
 - **G0、G2 的判定日期**（提議者：成員 C，11/28）：meow 資料遺失後需要重建環境與重錄，G0 仍以 12/1 為目標；G2 需要 A 的 perturbation code 與 Mixed 錄製，可能延到 12/2–12/3。若延後，12/8 凍結日是否不變需全組決定。
 - **Residual 的意涵（助教提問）**：foresight 預測可能主要由畫面決定而非動作（LiLa-WAM 論文中換掉動作後相似度仍約 0.85）。提議加做「代入實際動作 vs. 隨機動作」的 residual 比較，量化動作資訊的貢獻。提議者：成員 C。
