@@ -177,6 +177,23 @@ def test_bootstrap_is_deterministic_and_paired():
         assert r1["ci_residual"][0] <= r1["auroc_residual"] <= r1["ci_residual"][1]
 
 
+def test_same_seed_pairs_are_reported():
+    with tempfile.TemporaryDirectory() as d:   # the event raises the residual at k_e; before it the runs agree
+        _scenario(d, inj_spike_at=0)
+        p = _run(d, "--confirm_registered")["paired"]
+        assert p["residual"]["main"] == {"n": 20, "higher": 1.0, "same": 0.0, "median": p["residual"]["main"]["median"]}
+        assert abs(p["residual"]["main"]["median"] - 0.25) < 1e-3
+        assert p["residual"]["pre_event"]["n"] == 20 and p["residual"]["pre_event"]["same"] == 1.0
+        assert p["novelty"]["main"]["higher"] == 0.0 and p["novelty"]["main"]["same"] == 1.0
+    with tempfile.TemporaryDirectory() as d:   # the runs already differ before the event: the check shows it
+        _scenario(d, inj_spike_at=-3)
+        p = _run(d, "--confirm_registered")["paired"]
+        assert p["residual"]["pre_event"]["same"] == 0.0 and p["residual"]["main"]["higher"] == 0.0
+    assert G.paired_summary({})["n"] == 0
+    rows = [("A", 0, True, 0.4), ("A", 0, False, 0.1), ("A", 1, True, 0.2), ("A", 2, False, 0.3)]
+    assert G.paired_diff(rows) == {0: 0.30000000000000004}
+
+
 def test_decision_thresholds():
     assert G.decide(0.75, (0.51, 0.9), 0.05, (0.001, 0.1)) == (True, True, True)
     assert G.decide(0.749, (0.6, 0.9), 0.2, (0.1, 0.3))[2] is False

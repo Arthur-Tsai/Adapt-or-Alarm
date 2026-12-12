@@ -56,6 +56,8 @@
 4. 事件前的對照：window 換成 r_{k_e − 4} … r_{k_e − 2}（目標畫面都在事件之前），兩組應接近 0.5；若明顯偏離 0.5，表示 Inject 與 Clean 在事件之前就不同，判定的解讀要附註。
 5. residual 與 novelty 對事件時間的平均曲線（k − k_e = −4 … +4），正類與負類分開畫。
 6. pred_last 的 residual（`g0.py` 的次要分數）。
+7. **同 seed 配對**：對「Inject 是正類、而且同 seed 的 Clean 是負類」的 seed，算 Inject 的 window 分數減 Clean 的 window 分數（同一個 seed、同一個 window）。報告配對數、差值為正的比例與中位數，residual 與 novelty 各一組，並分任務列出。同一個 seed 的兩次執行在事件之前逐步相同，所以這個差值只反映事件的影響，不受場景差異或 residual 隨時間起伏的影響。
+   - 同時報告事件前的對照 window（r_{k_e − 4} … r_{k_e − 2}）上兩次執行分數相同的比例。兩次執行在事件前一致時應為 100%；不是 100% 就表示 Inject 沒有重現同 seed 的 Clean，判定的解讀要附註。
 
 ## 8. 事先寫定的解讀規則
 | 結果 | 解讀 | 後續 |

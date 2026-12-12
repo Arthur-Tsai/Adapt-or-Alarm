@@ -151,6 +151,23 @@ def boot_paired(units, rows_a, rows_b, n=2000, seed=0):
     return ci(va), ci(vb), ci(vd), len(vd)
 
 
+def paired_diff(rows):
+    """{unit index: Inject window score - Clean window score} for the seeds whose Inject episode is
+    a positive and whose Clean episode is a negative (reported only, section 7)."""
+    pos = {r[1]: r[3] for r in rows if r[2]}
+    neg = {r[1]: r[3] for r in rows if not r[2]}
+    return {i: pos[i] - neg[i] for i in pos if i in neg}
+
+
+def paired_summary(diff, tol=1e-6):
+    """n, share of seeds where the Inject score is higher / the same (within tol), median difference."""
+    v = np.array(list(diff.values()), float)
+    if not len(v):
+        return {"n": 0, "higher": float("nan"), "same": float("nan"), "median": float("nan")}
+    return {"n": int(len(v)), "higher": float((v > tol).mean()), "same": float((np.abs(v) <= tol).mean()),
+            "median": float(np.median(v))}
+
+
 def decide(a_r, ci_r, diff, ci_d):
     c1 = a_r >= AUROC_MIN and ci_r[0] > 0.5
     c2 = diff >= MARGIN_MIN and ci_d[0] > 0
@@ -231,6 +248,20 @@ def main(argv=None):
             lines.append(f"  start={v['start']:+d} W={v['width']} {v['agg']}: {ar:.3f} / {an:.3f}  pairs={pr:.0f}{tag}")
         al, _ = auroc_rows(episode_rows(units, series_of, lambda e: e["rl"], **MAIN))
         lines.append(f"-- pred_last residual (main window): {al:.3f}")
+        lines.append("-- same-seed pairs: Inject positive minus its own Clean episode, same window")
+        pre = dict(start=-4, width=3, agg="max")
+        paired = {}
+        for name, key in (("residual", r_key), ("novelty", nov_key)):
+            m = paired_summary(paired_diff(rows_r if name == "residual" else rows_n))
+            c = paired_summary(paired_diff(episode_rows(units, series_of, key, **pre)))
+            paired[name] = {"main": m, "pre_event": c}
+            lines.append(f"  {name}: main window n={m['n']}  higher in Inject {100 * m['higher']:.1f}%  "
+                         f"median {m['median']:+.4f} | pre-event window n={c['n']}  identical "
+                         f"{100 * c['same']:.1f}% (100% if the two runs agree before the event)")
+        for t in sorted(cnt):
+            m = paired_summary({i: v for i, v in paired_diff(rows_r).items() if units[i]["task"] == t})
+            lines.append(f"  {t}: residual n={m['n']}  higher in Inject {100 * m['higher']:.1f}%  median {m['median']:+.4f}")
+        result["paired"] = paired
         result.update(auroc_residual=a_r, ci_residual=ci_r, auroc_novelty=a_n, ci_novelty=ci_n,
                       diff=a_r - a_n, ci_diff=ci_d, cond1=c1, cond2=c2, passed=ok)
     else:
