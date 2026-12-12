@@ -9,7 +9,9 @@ change of the image itself? Decision criteria: docs/g0_inject_criteria.md (pre-r
   window: r_{k_e-1}, r_{k_e}, r_{k_e+1}   (r_{k_e-1} is the first residual whose prediction was
           made before the event and whose target frame already shows it)
   score = max over the window (novelty: the same window of nov)
-  positives = Inject episodes that failed and had the event applied;
+  positives = Inject episodes that failed, had the event applied, and whose same-seed Clean
+              episode succeeded (the event turned a success into a failure; this also drops
+              events without effect, where the Inject run equals the Clean run);
   negatives = Clean episodes of the same task that succeeded; both need the full window.
   AUROC over same-task pairs (g0_same_task.within_task); 95% CI from 2000 resamples of seeds
   within task (a seed brings its Inject and its Clean episode), the same resamples for residual,
@@ -73,7 +75,7 @@ def roles(u, n_inj=None, n_cln=None, start=MAIN["start"], width=MAIN["width"]):
     n_inj = u["inj"]["n_chunks"] if n_inj is None else n_inj
     n_cln = u["cln"]["n_chunks"] if n_cln is None else n_cln
     pos = (not u["inj"]["success"]) and bool(u["inj"].get("event_applied")) and \
-        window_ok(n_inj, u["k_e"], start, width)
+        bool(u["cln"]["success"]) and window_ok(n_inj, u["k_e"], start, width)
     neg = bool(u["cln"]["success"]) and window_ok(n_cln, u["k_e"], start, width)
     return pos, neg
 
@@ -82,7 +84,7 @@ def counts(units):
     out = {}
     for u in units:
         c = out.setdefault(u["task"], dict(units=0, pos=0, neg=0, inj_success=0, cln_fail=0,
-                                           not_applied=0, pos_cut=0, neg_cut=0))
+                                           not_applied=0, pos_cut=0, neg_cut=0, pos_cln_fail=0))
         c["units"] += 1
         pos, neg = roles(u)
         c["pos"] += pos
@@ -90,7 +92,9 @@ def counts(units):
         c["inj_success"] += bool(u["inj"]["success"])
         c["cln_fail"] += not u["cln"]["success"]
         c["not_applied"] += not u["inj"].get("event_applied")
-        c["pos_cut"] += (not u["inj"]["success"]) and bool(u["inj"].get("event_applied")) and not pos
+        hit = (not u["inj"]["success"]) and bool(u["inj"].get("event_applied"))  # failed with the event applied
+        c["pos_cln_fail"] += hit and not u["cln"]["success"]
+        c["pos_cut"] += hit and bool(u["cln"]["success"]) and not pos
         c["neg_cut"] += bool(u["cln"]["success"]) and not neg
     return out
 
@@ -169,6 +173,7 @@ def main(argv=None):
     lines = [f"G0-Inject: {len(units)} seed units, tasks={sorted(cnt)}"]
     for t, c in sorted(cnt.items()):
         lines.append(f"  {t}: units {c['units']}  positives {c['pos']} (window cut {c['pos_cut']}, "
+                     f"same-seed Clean failed {c['pos_cln_fail']}, "
                      f"event not applied {c['not_applied']}, inject successes {c['inj_success']})  "
                      f"negatives {c['neg']} (window cut {c['neg_cut']}, clean failures {c['cln_fail']})")
     n_pos, n_neg = sum(c["pos"] for c in cnt.values()), sum(c["neg"] for c in cnt.values())

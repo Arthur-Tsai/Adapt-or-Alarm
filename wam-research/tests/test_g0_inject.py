@@ -88,9 +88,35 @@ def test_counts_only_reads_jsonl_and_applies_inclusion_rules():
         res = _run(d)
         c = res["counts"]["A"]
         assert c["units"] == 5
-        assert c["pos"] == 2 and c["pos_cut"] == 1 and c["not_applied"] == 1 and c["inj_success"] == 1
+        # seed 5 failed with the event applied, but its Clean twin failed too: not a positive
+        assert c["pos"] == 1 and c["pos_cut"] == 1 and c["pos_cln_fail"] == 1
+        assert c["not_applied"] == 1 and c["inj_success"] == 1
         assert c["neg"] == 2 and c["neg_cut"] == 1 and c["cln_fail"] == 2
         assert "auroc_residual" not in res and res["prerequisite"] is False
+
+
+def test_a_seed_that_fails_without_the_event_is_not_a_positive():
+    """Half of the seeds are hard scenes: Clean fails too, and the residual is high in the window of
+    BOTH runs (a property of the scene, not of the event). The event itself changes nothing. Counting
+    those Inject failures as positives would give 0.75 without any effect of the event."""
+    with tempfile.TemporaryDirectory() as d:
+        s, n = 64, 20
+        k_e = s // 16
+        inj_recs, cln_recs, ia, ca = [], [], {}, {}
+        for i in range(20):
+            seed, hard = 4000 + i, i % 2 == 0
+            r = np.full(n, 0.05)
+            if hard:
+                r[k_e] = 0.3
+            inj_recs.append(_rec("A", seed, False, n, s))
+            cln_recs.append(_rec("A", seed, not hard, n))
+            ia[seed], ca[seed] = _arrays(n, r), _arrays(n, r)   # the two runs are identical
+        _write(d, "inject", "A", inj_recs, ia)
+        _write(d, "clean", "A", cln_recs, ca)
+        res = _run(d, "--confirm_registered")
+        c = res["counts"]["A"]
+        assert c["pos"] == 10 and c["neg"] == 10 and c["pos_cln_fail"] == 10
+        assert res["auroc_residual"] == 0.5
 
 
 def test_window_starts_at_k_e_minus_1():
