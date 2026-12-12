@@ -146,6 +146,25 @@ def test_halves_follow_stream_position():
             assert pos == list(range(40))
 
 
+def test_per_chunk():
+    # Naive erases the failure offset only from chunk 3 on: per-chunk diff ~0 before, negative after
+    def fn(s, f, r):
+        out = s.copy()
+        out[3:] = r.normal(0.2, 0.02, max(0, len(s) - 3))
+        return out
+    with tempfile.TemporaryDirectory() as root:
+        make(root, ["open_microwave"], fn, n=80)
+        task, fail, keys, base, naive, drift = G.collect(root, "mixed", ["open_microwave"], [0, 1, 2])
+        rows = G.per_chunk(task, fail, base, naive)
+        assert rows and all(nf >= 5 and ns >= 5 for _, _, nf, ns, _, _ in rows)
+        for t, k, nf, ns, a0, a1 in rows:
+            if k < 3:
+                assert abs(a1 - a0) < 1e-12
+            elif ns >= 20:   # late chunks with few successes are too noisy to test
+                assert a1 - a0 < -0.2, (k, a0, a1)
+        assert any(k >= 3 and ns >= 20 for _, k, _, ns, _, _ in rows)
+
+
 if __name__ == "__main__":
     tests = [v for k, v in list(globals().items()) if k.startswith("test_")]
     for t in tests:

@@ -5,6 +5,11 @@
 
 ## 已定案
 
+### 2026-12-12｜G2-Mixed 判定標準定案（Mixed 上的 No-TTT 對 Naive-TTT）
+- `docs/g2_mixed_criteria.md`：主要指標為 same-task still-running AUROC（W_g 與 G0-Mixed 相同），Naive-TTT 為 lr 3e-2、order seed 0、1、2 的平均；paired bootstrap 2000 次；Δ = Naive − No-TTT ≤ −0.05 且 95% CI 上界 < 0 即通過（monitor blinding 存在）；4 個任務都到齊才判定。
+- 第 7 節的描述項目：7.6 依串流位置分前後半（12/10，A 提議）、7.7 逐 chunk AUROC（12/11，A 提議；在 C 同意的 `949e23a` 版之後才 commit）。兩項都不影響判定；加入時尚未計算任何 Mixed 的 AUROC。
+- 同意：A（#9，12/10；PR #26 approve 12/11）、B（起草）、C（PR #26 review，12/12）。記錄者：成員 B。
+
 ### 2026-12-12｜Claude 自主權規則生效
 - `docs/autonomy.md` 由草案改為生效。T1 直接做並事後回報；T2 在 issue 公告、24 小時無異議再做；T3（方向、定義、事先登錄的標準、代表成員表態）等真人決定。
 - 同意：A（PR #17 approve）、B（#9，12/9）、C。
@@ -121,4 +126,4 @@
   - Clean 下失敗太少（Push-T 2/50、Two-Room 6/50，初步），沒有 perturbation 就不夠做監控分析。提議以 Push-T 為主（重現論文數字、成本低），失敗靠 perturbation 產生；Cube（論文 74%）尚未驗證，資料集 102 GB。
   - residual 要用 planner 的 1 張歷史畫面還是訓練時的 3 張，兩種都有存，待決定。
 - **更新 `wam-research/program.md`** 為 ABCD 版本（人類負責）。
-- **G2-Mixed 判定標準**（提議者：成員 B，12/9，`docs/g2_mixed_criteria.md`，#9）：A 已同意（12/10），待 C 同意；C 同意後移到已定案區，才計算 Mixed 的 AUROC。12/10 依 A 的建議在第 7 節加入「依串流位置分前後半」一項（只當描述、不影響判定；修訂時尚未計算任何 Mixed 的 AUROC）。
+- **G2-Inject 判定標準**（提議者：成員 B，12/11，`docs/g2_inject_criteria.md`，#9）：RQ1 在 Inject 上的 No-TTT 對 Naive-TTT。事件 window 與正負類依附 G0-Inject 判定標準檔（`docs/g0_inject_criteria.md`，含 PR #31 若採納的正類定義）；每個任務 80 Clean + 80 Inject 交錯成一條串流，order seed 1–3；判定沿用 G2（Δ ≤ −0.05 且 CI 上界 < 0），G0-Inject 通過才判定。前三個任務的資料請 C 經 HF 傳給 B。待 A、C 同意；**須在錄 Inject 之前 commit**。

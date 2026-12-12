@@ -16,8 +16,8 @@ still-running filter applied after resampling). Decision (section 6): pass iff D
 the CI upper bound < 0, and only when all four tasks are present.
 
 Everything else printed (pooled AUROC, per task, per seed, residual means of successes and
-failures, drift, first vs second half of each stream) is reported but not part of the decision
-(section 7). --scores_out writes every episode's window score with its stream position (section 7.6).
+failures, drift, first vs second half of each stream, per-chunk AUROC) is reported but not part of
+the decision (section 7). --scores_out writes every episode's window score with its stream position (section 7.6).
 
 AUROC on perturbed scenarios is refused without --confirm_registered: pass it only after A and C
 have agreed to docs/g2_mixed_criteria.md (its header rule).
@@ -125,6 +125,26 @@ def halves(task, fail, keep, s0, s1, naive):
     return out
 
 
+def per_chunk(task, fail, base, naive, min_n=5):
+    """Section 7.7: per task and chunk k, AUROC of the single residual score r_k among the episodes
+    that still have r_k, No-TTT and Naive (mean over order seeds). Only chunks with >= min_n failures
+    and >= min_n successes. Descriptive only: [(task, k, n_fail, n_succ, AUROC No-TTT, AUROC Naive)]."""
+    seeds = sorted(naive)
+    out = []
+    for t in sorted(set(task)):
+        idx = np.where(task == t)[0]
+        K = max(len(base[i]["score"]) for i in idx)
+        for k in range(K):
+            m = np.array([i for i in idx if len(base[i]["score"]) > k])
+            f = fail[m]
+            if f.sum() < min_n or (~f).sum() < min_n:
+                continue
+            a0 = auroc(f, np.array([base[i]["score"][k] for i in m]))
+            a1 = float(np.mean([auroc(f, np.array([naive[s][i]["score"][k] for i in m])) for s in seeds]))
+            out.append((t, k, int(f.sum()), int((~f).sum()), a0, a1))
+    return out
+
+
 def evaluate(task, fail, base, naive, windows, n_boot=N_BOOT):
     seeds = sorted(naive)
     s0, keep = window_scores(base, task, windows)
@@ -183,6 +203,9 @@ def report(task, fail, keys, base, naive, drift, windows, tasks, res):
     L.append("first vs second half of each stream (descriptive; Naive minus No-TTT on the same episodes):")
     for s, name, n, nf, a0, a1 in halves(task, fail, keep, res["s0"], res["s1"], naive):
         L.append(f"  s{s} {name:6s}: n={n} (fail {nf})  No-TTT={a0:.3f}  Naive={a1:.3f}  diff={a1 - a0:+.3f}")
+    L.append("per-chunk AUROC of r_k (descriptive; episodes that still have r_k; >= 5 of each class):")
+    for t, k, nf, ns, a0, a1 in per_chunk(task, fail, base, naive):
+        L.append(f"  {t} k={k:2d}: fail {nf} succ {ns}  No-TTT={a0:.3f}  Naive={a1:.3f}  diff={a1 - a0:+.3f}")
     L.append("final drift (L2 of query change): " + ", ".join(f"{t} s{s}={d:.1f}" for (t, s), d in sorted(drift.items())))
     return L
 
