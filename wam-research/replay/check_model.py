@@ -1,5 +1,8 @@
 #!/usr/bin/env python
-"""Sanity checks of the replay predictor against what the recording stored (Clean only).
+"""Sanity checks of the replay predictor against what the recording stored.
+
+Checks 1-2 compare features only (no success label, no AUROC), so they may be run on any scenario
+(--scenario mixed: before computing G2-Mixed, PR #26 review).
 
   1. DINOv3 layer -4 patch features recomputed from the stored image == stored `feat`
   2. prediction with the recorded plan (chunk_raw, t = 1) == stored `pred_t1`
@@ -30,8 +33,9 @@ def main():
     ap.add_argument("--task", default="move_stapler_pad")
     ap.add_argument("--rollouts", default=os.path.join(os.environ.get("WAM_DATA", f"/scratch2/users/{os.environ.get('USER', '')}/wam/data"), "rollouts"))
     ap.add_argument("--n_episodes", type=int, default=3)
+    ap.add_argument("--scenario", default="clean")
     a = ap.parse_args()
-    src = os.path.join(a.rollouts, "clean", a.task)     # Clean only, by design
+    src = os.path.join(a.rollouts, a.scenario, a.task)
     paths = {os.path.basename(p)[3:-4]: p for p in sorted(glob.glob(os.path.join(src, "ep_*.npz")))}
     keys = sorted(paths)[:a.n_episodes]
 
@@ -52,7 +56,7 @@ def main():
                 r_exec.append(pred.residual(key, k).mean())
                 r_stored.append(1 - cos(ep["pred_t1_stored"][k], ep["feat_stored"][k + 2]).mean())
         r_plan, r_exec, r_stored = map(np.array, (r_plan, r_exec, r_stored))
-        print(f"\n[{key}] n_chunks={n} success={ep['meta']['success']}")
+        print(f"\n[{a.scenario}/{a.task} {key}] n_chunks={n}")
         print(f"  1. feat recomputed vs stored: cos min {c_feat.min():.5f} mean {c_feat.mean():.5f}")
         print(f"  2. pred(plan) vs stored pred_t1: cos min {min(c_pred):.5f} mean {np.mean(c_pred):.5f}; "
               f"|r_plan - r_stored| max {np.abs(r_plan - r_stored).max():.2e}")

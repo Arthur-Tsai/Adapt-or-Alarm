@@ -1,7 +1,7 @@
 # G2-Mixed decision criteria：Mixed 上的 No-TTT 對 Naive-TTT（pre-registered）
 
-> **狀態**：成員 B 起草（2026-12-09，issue #7、#9）。A 已同意（12/10，#9），**待 C 同意**。
-> **修訂**：12/10 依 A 的建議（#9）在第 7 節加入第 6 項（只當描述，不影響判定）。修訂時仍未計算任何 Mixed 的 AUROC；第 1–6 節與第 7 節第 1–5 項都沒有改。
+> **狀態**：成員 B 起草（2026-12-09，issue #7、#9）。**已定案**：A 同意（12/10，#9）、C 同意（12/12，PR #26 review，針對 `949e23a` 版），記於 `docs/decisions.md` 2026-12-12 條目。
+> **修訂**：12/10 依 A 的建議（#9）在第 7 節加入第 6 項；12/11 依 A 的建議（PR #25）加入第 7 項（寫於 12/11，12/12 C 同意 `949e23a` 版之後才 commit，不在 C 同意的版本內）。兩項都只當描述，不影響判定；修訂時仍未計算任何 Mixed 的 AUROC，第 1–6 節與第 7 節第 1–5 項都沒有改。
 > **範圍**：只涵蓋 **Mixed** 上的比較。PR #22 提議的 Inject scenario 若採用，其上的 G2（事件 window）另行登錄，不適用本檔。
 > **登錄時間**：本檔第一次 commit 的時間。登錄時：
 > - Naive-TTT 的 lr 已用 move_stapler_pad Clean validation 選定（規則 `wam-research/replay/lr_selection.md`，commit `a5fc93c`；結果 `results.tsv` 的 `b_lrsel_*`），選擇只看 residual。
@@ -51,6 +51,7 @@
 4. query 的變化量（L2 drift）隨串流的變化。
 5. Clean test split（`episode_index` 40–79，有資料的任務）上同一組比較，作為沒有 perturbation 的對照。
 6. **依串流位置分前後半**（A 提議，12/10）：Naive-TTT 的 adapter 在串流中持續更新，residual 的基準會隨位置漂移。各 order seed 依該條串流的順序，把每個任務的 episode 分成前半（第 1–40 個）與後半（第 41–80 個），各算一次第 5 節的 same-task still-running AUROC；No-TTT 用同一批 episode 當對照。每一半的 pair 少、CI 很寬，只當描述用，不算 CI。另附每個 episode 的分數對串流位置的資料（`--scores_out`），用來畫圖。用途：判斷 Δ 主要來自基準漂移（原則 B 的 EMA baseline 有機會補救）還是失敗的 residual 被吸收。
+7. **逐 chunk 的 AUROC**（A 提議，12/11）：各任務、各 chunk k，在仍有 r_k 的 episode 中，以單一的 r_k 當分數算 AUROC，No-TTT 與 Naive-TTT（3 個 order seed 平均）並列；只列失敗與成功各至少 5 個的 chunk，不算 CI。用途：D2 顯示 open_microwave 的訊號集中在 k = 5–9（No-TTT 用錄製時的 `pred_t1`），看 Naive-TTT 是否把這段的訊號吃掉，作為 blinding 較直接的描述性證據。
 
 ## 8. 程式
 - 串流：`wam-research/replay/run_replay.py --scenario mixed --allow_perturbed`，Naive-TTT 加 `--trainable query --optimizer adam --lr 3e-2 --n_steps 1 --order_seed {0,1,2}`。
