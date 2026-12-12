@@ -5,6 +5,13 @@
 
 ## 已定案
 
+### 2026-12-13｜D2 確認實驗的結果：重現，且優於最大值（G0-Mixed 的判定不變）
+- **結果**（`wam-research/results/d2_confirm_2026-12-13.md`，`results.tsv` 的 `a_d2_confirm`）：新 seed 的 Mixed，window 內失敗 150、成功 166（前提各 ≥ 40，符合）。`late_mean` 的 same-task AUROC = **0.675 [0.618, 0.734]**（門檻 ≥ 0.65 且 CI 下界 > 0.5）；同一批 episode 上登錄的最大值分數是 0.583 [0.520, 0.647]；差值 +0.092 [+0.033, +0.147]（CI 下界 > 0）。各任務：open_microwave 0.830、stamp_seal 0.677、place_dual_shoes 0.631、move_stapler_pad 0.560。
+- **依登錄的解讀規則**（`docs/d2_confirm_criteria.md` 第 6 節第一列）：G0-Mixed 維持「依登錄的分數未通過」；另外報告事後定義、並在新 seed 上確認的分數；第一部分的結論由「residual 偵測不到失敗」改為「登錄的最大值分數偵測不到；考慮時間位置的平均在後段有訊號」。
+- **不變的事**：後續實驗的安排（Inject、RQ1、RQ2、診斷）不因這項結果自動改變；要不要調整由三人決定（PR 上附決策備忘錄）。
+- **限制**：比登錄資料上的 0.711 低；訊號集中在 open_microwave，其餘三個任務依 pair 數加權是 0.625（無 CI，不是登錄的判定）；每個 episode 一個分數，沒有量 detection delay，不能說能提早預警；資料在另一台機器（A 的 RTX 4090）錄製，W_g 沒有重算；Clean、Shift、Onset 上的對照還沒跑。
+- **執行**：標準登錄於 commit `2251d82`，判定在其後執行（repo `53d6de7`，12/13 00:26，CPU）。照登錄的標準由成員 A 的 Claude 判定（`docs/autonomy.md` 的 T1），沒有修改分數、window 或門檻。
+
 ### 2026-12-13｜D2 確認實驗的判定標準登錄（`docs/d2_confirm_criteria.md`）
 - **背景**：D2 在登錄的 Mixed 上看到 window 後半的平均 residual（`late_mean`）有 0.711 [0.653, 0.766]，登錄的最大值分數是 0.580；`late_mean` 是看過資料後才定義的（`wam-research/results/eval_pitfalls_2026-12-11.md` 第 4.5 節），不能當結論。
 - **標準**：用新 seed 的 Mixed（4 任務 × 80，`--seed 1`，episode seed 從 200000 起，A 的 RTX 4090）檢驗同一個分數（`eval_pitfalls.py` 的 `late_mean`，`9b35c46` 之後未改），window 用 G0-Mixed 登錄的 W_g，同任務 pair，bootstrap 2000 次。AUROC ≥ 0.65 且 CI 下界 > 0.5 為「重現」；CI 下界 > 0.5 但未達 0.65 為「高於隨機但未達門檻」；其餘「未重現」。另看 `late_mean` 減最大值的差值 CI 下界是否 > 0。
