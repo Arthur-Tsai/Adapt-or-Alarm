@@ -57,5 +57,5 @@
 7. **逐 chunk 的 AUROC**：以事件 chunk 為基準（k − k_e = −3 … +6），Inject 失敗對同 seed Clean 成功，以單一的 r_k 當分數，No-TTT 與 Naive-TTT 並列；只列兩類各至少 5 個的位置，不算 CI。與 `g2_mixed_criteria.md` 第 7.7 項對應。
 
 ## 8. 程式
-- 串流：`wam-research/replay/run_replay.py` 需要新增讀兩個 scenario、依上面第 4 節交錯的功能（尚未實作）；Naive-TTT 的參數與 Mixed 相同。
-- AUROC 與 bootstrap：`wam-research/replay/g2_inject_eval.py`（尚未實作），重用 G0-Inject 的 window 與篩選程式。在任何 Inject 資料錄好之前寫好並以 Clean 或假資料測試。
+- 串流：`python replay/run_replay.py --task <task> --scenario clean,inject --allow_perturbed --rule no_ttt`；Naive-TTT 加 `--rule naive_ttt --trainable query --optimizer adam --lr 3e-2 --n_steps 1 --order_seed {1,2,3}`（參數與 Mixed 相同）。episode key 是 `<scenario>_<seed 補到 8 位>`，排序即為第 4 節的 (scenario, seed)；輸出在 `<out_root>/<rule>/clean+inject/<task>/order<s>/`。會訓練的規則拒絕 order seed 0。12/12 實作。
+- AUROC 與 bootstrap：`python replay/g2_inject_eval.py --root <replay 輸出> --g0_inject {pass,fail,pending} --confirm_registered --scores_out <tsv>`（測試：`wam-research/tests/test_g2_inject_eval.py`）。正負類、window、episode 分數直接呼叫 `analysis/g0_inject.py` 的 `roles`、`window_score`、`MAIN`，所以 G0-Inject 登錄的版本（含 PR #31 若採納）自動適用。沒有 `--confirm_registered` 只印數量。12/12 實作，在任何 Inject 資料錄好之前以假資料測試（9 個測試，在 main 與 PR #31 兩個版本的 `g0_inject.py` 上都通過），並在 B 的 3090 上用 3 個 Clean + 3 個 Mixed 代替 Inject 跑過交錯串流（`results.tsv` 的 `b_g2_inject_smoke`）。
