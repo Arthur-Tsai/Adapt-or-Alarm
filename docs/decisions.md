@@ -5,6 +5,18 @@
 
 ## 已定案
 
+### 2026-12-13｜D2 確認實驗的判定標準登錄（`docs/d2_confirm_criteria.md`）
+- **背景**：D2 在登錄的 Mixed 上看到 window 後半的平均 residual（`late_mean`）有 0.711 [0.653, 0.766]，登錄的最大值分數是 0.580；`late_mean` 是看過資料後才定義的（`wam-research/results/eval_pitfalls_2026-12-11.md` 第 4.5 節），不能當結論。
+- **標準**：用新 seed 的 Mixed（4 任務 × 80，`--seed 1`，episode seed 從 200000 起，A 的 RTX 4090）檢驗同一個分數（`eval_pitfalls.py` 的 `late_mean`，`9b35c46` 之後未改），window 用 G0-Mixed 登錄的 W_g，同任務 pair，bootstrap 2000 次。AUROC ≥ 0.65 且 CI 下界 > 0.5 為「重現」；CI 下界 > 0.5 但未達 0.65 為「高於隨機但未達門檻」；其餘「未重現」。另看 `late_mean` 減最大值的差值 CI 下界是否 > 0。
+- **不改變已登錄的判定**：G0-Mixed 維持未通過；後續實驗的安排不因這項結果自動改變。
+- **同意**：A 提議（12/11，本人確認）、C（12/12）、B（12/12），都在 PR #27。
+- **登錄時的狀態**：資料已錄好（12/11 19:18–21:57），只看過成敗與長度（window 內失敗 150、成功 166，前提條件已滿足）；沒有開啟特徵，沒有算 residual 或 AUROC。判定在這筆紀錄 commit 之後才執行。
+
+### 2026-12-13｜D5 LeWorldModel 檢查的判定標準登錄（`docs/d5_lewm_criteria.md`）
+- **標準**：官方 checkpoint 與評估設定，Push-T 1000 個、Two-Room 400 個 episode（seed 1；pilot 的 seed 42 不納入）。分數是前 W 個 `r_mse` 的最大值，W 依「至少四分之三的成功 episode 還在執行」定為 Push-T 4、Two-Room 1；兩個環境分開判定。AUROC ≥ 0.65 且 CI 下界 > 0.5 為「偵測得到」，每個環境 window 內至少 30 個失敗與 30 個成功才判定；residual 比 novelty 高 ≥ 0.05 且差值 CI 下界 > 0 才算「超出畫面變化」。解讀規則見該檔第 6 節。
+- **同意**：A 提議（12/11，本人確認）、C（12/12）、B（12/12），都在 PR #28。C 要求報告時一併放上 W = 1–10 的 AUROC（該檔第 5 節第 2 點，程式已輸出）。
+- **登錄時的狀態**：還沒有錄製任何用於判定的 episode，也沒有對任何 LeWorldModel 資料算過 AUROC。錄製在這筆紀錄 commit 之後才開始。
+
 ### 2026-12-12｜Claude 自主權規則生效
 - `docs/autonomy.md` 由草案改為生效。T1 直接做並事後回報；T2 在 issue 公告、24 小時無異議再做；T3（方向、定義、事先登錄的標準、代表成員表態）等真人決定。
 - 同意：A（PR #17 approve）、B（#9，12/9）、C。
