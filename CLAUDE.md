@@ -44,7 +44,7 @@ Reference point：No-TTT（只監控）、Naive-TTT（不加區分地兩者都�
 ## 目前進度（2026-12-08）
 - **G0（Clean）與 G0-Mixed 都未通過**：Clean 0.481；Mixed（4 任務 × 80）pooled 0.602、same-task 0.580，TCE 0.520。依事先寫定的規則轉為方向 (1)：報告負面結果。
 - **C**：Clean 與 Mixed（4 任務）已錄好並完成判定。**A**：perturbation code 已凍結並合併；same-task 指標程式（`g0_same_task.py`）已合併；LeWorldModel 在 PR #11。**B**：3090 環境重現完成；move_stapler_pad 四個 scenario 已錄好。
-- **待全組決定**：負面結果報告的範圍、A–D 比較是否保留部分、12/14 與 12/18 前的分工（`docs/decisions.md` 待決定區）；Claude 自主權規則（PR #17）。
+- **待全組決定**：負面結果報告的範圍、A–D 比較是否保留部分、12/14 與 12/18 前的分工（`docs/decisions.md` 待決定區）。
 - 詳細結果：`wam-research/results/g0_2026-12-03.md`、`wam-research/results/g0_mixed_2026-12-08.md`；各人進度：`progress/`。
 
 ## 分工
@@ -56,8 +56,8 @@ Reference point：No-TTT（只監控）、Naive-TTT（不加區分地兩者都�
 
 成員姓名與代號的對應寫在 `progress/README.md`。開始工作前先確認「我是哪一位成員」；不確定就問使用者。
 
-## Claude 的自主權（草案，待三人同意後生效）
-規則全文見 `docs/autonomy.md`。重點：依已定案的設定與標準執行的例行工作（T1）直接做並事後回報；會影響別人但不改變研究定義的事（T2）先在 issue 公告，24 小時無異議再做；方向、定義、事先登錄的標準、代表成員表態（T3）一律加上 `needs-human` 標籤等真人決定。拿不準時當成 T3。**生效前仍照原本方式，每一步先問使用者。**
+## Claude 的自主權（12/12 生效）
+規則全文見 `docs/autonomy.md`。重點：依已定案的設定與標準執行的例行工作（T1）直接做並事後回報；會影響別人但不改變研究定義的事（T2）先在 issue 公告，24 小時無異議再做；方向、定義、事先登錄的標準、代表成員表態（T3）一律加上 `needs-human` 標籤等真人決定。拿不準時當成 T3。
 
 ## 協作規則
 1. **開工先同步**：執行 `/sync`（git pull、讀最新決策與所有人的進度、列出 open issues）。
