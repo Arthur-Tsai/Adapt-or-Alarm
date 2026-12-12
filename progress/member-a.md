@@ -14,6 +14,18 @@
 ## 紀錄
 （新的寫在最上面）
 
+### 2026-12-12｜D2 完成（Mixed）；確認實驗與 D5 的判定標準已提出；新 seed 的 Mixed 已錄好
+- **D2 評估陷阱**（PR #25，exploratory）：`analysis/eval_pitfalls.py` + `tests/test_eval_pitfalls.py`（10 個 CPU 測試）。B 在登錄的 Mixed 上跑了三次（`6e72d46`、`fd567e9`、`9b35c46`），結果寫在 `wam-research/results/eval_pitfalls_2026-12-11.md`，`results.tsv` 的 `a_eval_pitfalls`。
+  - 只看 residual 個數的 AUROC 是 0.993；純雜訊取最大值在整個 episode 上是 0.773、前 11 個是 0.549、固定 W_g 才回到 0.502。登錄的兩格與 G0-Mixed 結果檔一致。
+  - post hoc：固定 W_g 後半的平均 residual（`late_mean`）是 0.711 [0.653, 0.766]，登錄的最大值是 0.580。看過逐 chunk 的表之後才定義，不能當結論，G0-Mixed 的判定不變。
+  - Clean 還沒跑；在 PR #27 定案前請不要在 Clean、Shift、Onset 上跑新版程式。
+- **D2 確認實驗**（PR #27，本人確認後提出）：`docs/d2_confirm_criteria.md`、`analysis/d2_confirm.py`、`tests/test_d2_confirm.py`（8 個測試）。用新 seed 的 Mixed 檢驗 `late_mean`，門檻與 G0 相同。**C 已同意（12/12），等 B。**
+  - 新 seed 的 Mixed 已在 RTX 4090 上錄好（12/11 19:18–21:57，4 任務 × 80，`--seed 1`，episode seed 從 200000 起，repo commit `163da8b`，凍結的 `perturb_config.yaml`）。
+  - 只看成敗與長度：失敗 / 成功為 move_stapler_pad 45 / 35、open_microwave 29 / 51、place_dual_shoes 34 / 46、stamp_seal 42 / 38；window 內合計 150 / 166，前提條件已滿足。**沒有開啟特徵，沒有算 residual 或 AUROC。**
+- **D5 LeWorldModel**（PR #28，本人確認後提出）：`docs/d5_lewm_criteria.md`、`lewm/g0_lewm.py`、`tests/test_g0_lewm.py`（7 個測試）。Push-T 1000 個、Two-Room 400 個 episode，window 4 與 1，門檻與 G0 相同。**C 已同意（12/12），等 B。** 定案前不錄製；只跑過 12 個不納入判定的 episode 確認流程（RTX 4090 上每個約 0.6 秒）。
+- **其他**：PR #24（凍結 Inject 設定）12/12 由 C 合併；PR #26（B 的 replay 與 G2-Mixed 標準）本人 12/11 approve；G0-Inject 的判定標準（PR #29，C 起草）待本人回覆。
+- **下一步**：B 同意後把 PR #27、#28 的標準記進 `docs/decisions.md`，照登錄的標準判定 D2 確認實驗；D5 定案後錄製，12/16–12/18 判定。
+
 ### 2026-12-10（晚）｜PR #22、#23 已合併；提出凍結 Inject 設定
 - 計畫修訂（PR #22）與 Inject 程式、可行性檢查（PR #23）已合併進 main。
 - A 對可行性檢查 4 個待決定事項的意見（displace、open_microwave 用 `joint_reset`、距離做法、window 從 r_{k_e − 1} 起算）已在 PR #22 表態，B 同意。
