@@ -1,12 +1,14 @@
 # Settings for the Inject scenario (collect/inject.py; docs/plan_revision_2026-12-10.md part 2).
 #
-# status: provisional -> candidate values for the feasibility check only. They become
-# "frozen" when the Inject design is recorded in docs/decisions.md, before any formal recording.
+# status: frozen -> these values are recorded in docs/decisions.md (2026-12-10, Inject design)
+# and are the ones used for the formal Inject recording. Do not edit them; a change needs a new
+# entry in docs/decisions.md and a new recording directory.
 # One recording directory uses one fixed setting; collect_rollouts.py refuses to mix them.
+# (`--inject_event release` is still available for exploration; it marks the run provisional.)
 #
 # The timing of the event (lo, hi, ref_steps) is NOT set here: it is read from the `onset`
 # block of perturb_config.yaml, and for a given seed the event happens at Onset's onset step.
-status: provisional
+status: frozen
 
 # displace | release
 event: displace
