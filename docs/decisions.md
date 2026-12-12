@@ -5,6 +5,11 @@
 
 ## 已定案
 
+### 2026-12-12｜G2-Mixed 未通過：Mixed 上沒有觀察到 monitor blinding
+- 依 `docs/g2_mixed_criteria.md`（本日定案，見下一條）：same-task still-running AUROC，No-TTT 0.592 [0.526, 0.659]，Naive-TTT（order seed 0–2 平均）0.591；**Δ = −0.002，95% CI [−0.056, +0.049]**，未達 Δ ≤ −0.05 且 CI 上界 < 0。No-TTT 的 CI 下界 > 0.5，第 6 節的附註不適用，但基準只有 0.59。
+- 一併報告（不影響判定）：Naive-TTT 讓失敗 episode 的平均 residual 降得比成功的多（−0.064 對 −0.041），但 window 內排序幾乎不變；逐 chunk 的描述中，open_microwave 在 window 之後的後段 Naive 明顯較低，但剩下的成功 episode 少，只當描述，留給 G2-Inject 檢驗。
+- 細節：`wam-research/results/g2_mixed_2026-12-12.md`，`results.tsv` 的 `b_g2_mixed_eval`。判定者：成員 B。
+
 ### 2026-12-12｜G2-Mixed 判定標準定案（Mixed 上的 No-TTT 對 Naive-TTT）
 - `docs/g2_mixed_criteria.md`：主要指標為 same-task still-running AUROC（W_g 與 G0-Mixed 相同），Naive-TTT 為 lr 3e-2、order seed 0、1、2 的平均；paired bootstrap 2000 次；Δ = Naive − No-TTT ≤ −0.05 且 95% CI 上界 < 0 即通過（monitor blinding 存在）；4 個任務都到齊才判定。
 - 第 7 節的描述項目：7.6 依串流位置分前後半（12/10，A 提議）、7.7 逐 chunk AUROC（12/11，A 提議；在 C 同意的 `949e23a` 版之後才 commit）。兩項都不影響判定；加入時尚未計算任何 Mixed 的 AUROC。
