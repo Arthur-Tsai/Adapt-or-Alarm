@@ -36,16 +36,17 @@ Reference point：No-TTT（只監控）、Naive-TTT（不加區分地兩者都�
   **G0（Clean）已於 12/3 判定未通過**（AUROC 0.481）；在 Mixed 上重測的 decision criteria 見 `docs/g0_mixed_criteria.md`（12/8 定案：pooled 與 same-task still-running 兩項都要通過）。
   **G0-Mixed 已於 12/8 判定未通過**（pooled 0.602，same-task 0.580 [0.511, 0.647]，TCE 0.520；12/9 以登錄的資料重算，結論不變）→ 轉為方向 (1)：報告負面結果，見 `wam-research/results/g0_mixed_2026-12-08.md`。
 
-## 時程（2026/11/27–12/18）
-原定 12/1 判定 G0、G2（G0 已於 12/3 判定未通過；G0-Mixed 與 G2 待 Mixed 資料，目標 12/6）→ 12/8 凍結所有規則與超參數（只用 validation split）→ 12/14 結束所有實驗 → 12/18 報告與簡報完成。
-延誤時依序刪減：T³VF-style → Local shift → closed-loop 第二個 seed → LeWorldModel 上的 B → closed-loop 的 Onset。
-**四種原則在 offline replay 中的比較是主實驗，不刪減。**
+## 時程（截止 2026/12/23）
+**12/10 起改依 `docs/plan_revision_2026-12-10.md`（A、B、C 同意，PR #22）**：加入受控的失敗注入（Inject scenario）與 RQ0 診斷，刪除 closed-loop 與 RQ3、T³VF-style、前三個任務的 Shift / Onset。
+12/12 登錄 G0-Inject 標準 → 12/13–14 錄 Inject → 12/15 判定 G0-Inject → 12/16–18 RQ1、RQ2（G0-Inject 通過才做）→ **12/19 所有實驗凍結** → 12/20–22 報告與簡報 → **12/23 繳交**。
+延誤時依序刪減：原則 C → RQ2 的原則 D → D5 LeWorldModel → 第二個 order seed。**RQ0 的診斷（D1–D4）與 G0-Inject 判定不刪減。**
+（原時程：12/1 判定 G0、G2 → 12/8 凍結 → 12/14 實驗截止 → 12/18 報告；原本「四種原則的比較不刪減」已由上述修訂取代。）
 
-## 目前進度（2026-12-08）
-- **G0（Clean）與 G0-Mixed 都未通過**：Clean 0.481；Mixed（4 任務 × 80）pooled 0.602、same-task 0.580，TCE 0.520。依事先寫定的規則轉為方向 (1)：報告負面結果。
-- **C**：Clean 與 Mixed（4 任務）已錄好並完成判定。**A**：perturbation code 已凍結並合併；same-task 指標程式（`g0_same_task.py`）已合併；LeWorldModel 在 PR #11。**B**：3090 環境重現完成；move_stapler_pad 四個 scenario 已錄好。
-- **待全組決定**：負面結果報告的範圍、A–D 比較是否保留部分、12/14 與 12/18 前的分工（`docs/decisions.md` 待決定區）。
-- 詳細結果：`wam-research/results/g0_2026-12-03.md`、`wam-research/results/g0_mixed_2026-12-08.md`；各人進度：`progress/`。
+## 目前進度（2026-12-13）
+- **G0（Clean）與 G0-Mixed 都未通過**：Clean 0.481；Mixed（4 任務 × 80）pooled 0.602、same-task 0.580，TCE 0.520。依事先寫定的規則轉為方向 (1)，並依修訂計畫加入 Inject。
+- **已定案的標準**：G2-Mixed（`docs/g2_mixed_criteria.md`）、D2 確認實驗（`docs/d2_confirm_criteria.md`）、D5 LeWorldModel（`docs/d5_lewm_criteria.md`）、G0-Inject（`docs/g0_inject_criteria.md`，PR #29；A 的兩點修改建議在 PR #31 待決定）。Inject 的事件設計已凍結（`inject_config.yaml`）。
+- **進行中**：Inject 錄製（前三個任務在 C 的機器、move_stapler_pad 在 B 的 3090）；B 的 G2-Mixed 與 G2-Inject 草稿（PR #32）；A 的 D2 確認實驗結果（PR #33）與 D5。
+- 最新狀態以 `docs/decisions.md`、`progress/` 與 GitHub 上 open 的 issues / PR 為準；本節只是摘要。
 
 ## 分工
 | 成員 | 機器 | 負責 |
@@ -83,7 +84,10 @@ Reference point：No-TTT（只監控）、Naive-TTT（不加區分地兩者都�
 | `docs/proposal.md` | proposal 全文（由 `ABCD_Comparison_Proposal.docx` 轉換；**以 docx 為正式版本**） |
 | `docs/decisions.md` | 決策紀錄與待決定事項 |
 | `docs/glossary.md` | 名詞與符號 |
+| `AGENTS.md` | 給 Codex 等其他 AI agent 的補充說明（規則仍以本檔為準） |
+| `docs/plan_revision_2026-12-10.md` | 12/10 修訂後的研究計畫（Inject、RQ0 診斷、截止 12/23） |
 | `docs/g0_mixed_criteria.md` | 在 Mixed 上重測 G0 的 pre-registered decision criteria（看到 Mixed 資料後不得修改） |
+| `docs/*_criteria.md`（其他） | G0-Inject、G2-Mixed、D2 確認、D5 的 pre-registered decision criteria |
 | `progress/` | 每位成員的進度筆記 |
 | `papers/` | 論文 PDF；`papers/notes/` 是各篇的中文筆記（索引在 `papers/notes/00_README.md`） |
 | `wam-research/` | 實驗程式（工作站用）。注意：`program.md` 是 ABCD 改版**之前**寫的，與 proposal 衝突時以 `docs/proposal.md` 與 `docs/decisions.md` 為準 |
