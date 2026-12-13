@@ -16,6 +16,17 @@
 4. 每天把 Clean 特徵檔備份到第二個地方。
 
 ## 紀錄
+### 2026-12-13｜交接：成員 C 之後改用 Codex
+- 新增 `AGENTS.md`（Codex 讀這個檔；規則仍以 `CLAUDE.md` 為準）；`CLAUDE.md` 的時程、目前進度、檔案地圖改為依 12/10 修訂計畫。
+- 12/10–12/12 做的事：研究計畫修訂（PR #22，A、B 同意並合併）；前三個任務的 Mixed 經 HF 傳給 B（已核對、HF repo 已刪）；同意 Inject 設計（PR #24 合併）、G2-Mixed（PR #26）、D2 確認（PR #27）、D5（PR #28）；G0-Inject 判定標準與 `analysis/g0_inject.py`（PR #29 合併）；自主權規則生效。
+- **待 C 處理（依急迫程度）**：
+  1. **PR #31**：A 對 G0-Inject 標準的兩點修改建議（正類需同 seed 的 Clean 成功；報告同 seed 配對差值）。**錄 Inject 之前**要決定採不採納，因為標準定案後不能改；回覆前不要合併。
+  2. **錄前三個任務的 Inject**（C 的機器，各 80 個）：每個任務先把 `clean/<task>/progress.json` 複製到 `inject/<task>/`，再跑 `collect/collect_rollouts.py --task <task> --scenario inject --n_episodes 80 --out_root ~/wam/data/rollouts --max_minutes 600`（不加 `--inject_event`）。先在伺服器上 `git pull` 到最新 main；挑空的 GPU；在 tmux 裡跑；錄的期間可用 `analysis/g0_inject.py`（不加 `--confirm_registered`）只檢查數量。失敗的 episode 會跑到步數上限，時間比 Clean 長。
+  3. **PR #32**（B）：G2-Mixed 標準登錄、7.7 逐 chunk AUROC、**G2-Inject 判定標準草稿待 A、C 同意**。
+  4. **PR #33**（A）：D2 確認實驗結果（`late_mean` 在新 seed 上 0.675 [0.618, 0.734]，重現且優於最大值；G0-Mixed 判定不變）。要看一下，報告第一部分的寫法會跟著改。
+  5. 計畫中 C 負責的診斷：D1（動作依賴性，用 B 的 replay）、D3（失敗事件對齊）、D4（任務差異、`g0_mixed_criteria.md` 第 5 節的其餘項目）。之後還有 G0-Inject 判定（目標 12/15）與 RQ2 的原則 A1、A2、B、D。
+- **伺服器上的資料與腳本**（不在 repo；連線用自己電腦 SSH 設定中的 `lab`）：資料在 `~/wam/data/rollouts/{clean,mixed}/<task>/`（前三個任務），C 另錄的 move_stapler_pad 在 `~/wam/data/rollouts_c_msp/`，B 的 move_stapler_pad Mixed 在 `~/wam/data/b_msp/`；登錄資料的組合 symlink 在 `~/wam/data/g0mixed_reg/`。錄製腳本範例：`~/wam/run_mixed.sh`；環境：`source ~/miniconda3/etc/profile.d/conda.sh; conda activate wam`，並設 `ROBOTWIN_ROOT=~/wam/RoboTwin_lila`、`VLA_ROOT=~/wam/LiLa-WAM`。
+
 ### 2026-12-09｜G0-Mixed 以登錄的資料重算；補上資料來源（#20）
 - 12/8 第一版判定用的是我在自己機器上另錄的 move_stapler_pad，結果檔沒寫明來源（A 在 PR #18、#20 指出）。已在 #20 說明，並在 `decisions.md` 新增 12/9 修訂紀錄。
 - 從 Hugging Face 下載 B 的 move_stapler_pad Mixed（80 個，大小與 B 回報一致），以登錄的資料重算：pooled 0.602 [0.540, 0.660]、same-task 0.580 [0.511, 0.647]、TCE 0.520；前提條件低 23.8 點。**結論不變：未通過。**兩份並列於結果檔。
